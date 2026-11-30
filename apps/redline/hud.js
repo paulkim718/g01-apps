@@ -175,6 +175,8 @@ function boostBarOn(settings) { return settings.get('hudStyle') === 'ramp' && se
 // "Boost bar full at" (psi) in bar
 const PSI_PER_BAR = 14.5038;
 const boostBarMax = (settings) => clamp(Number(settings.get('hudBoostBarMax')) || 17.6, 5, 45) / PSI_PER_BAR;
+// the boost bar's empty end: -1.0 psi (a little vacuum shows as the start of the fill)
+const BOOST_BAR_MIN = -1.0 / PSI_PER_BAR;
 
 /*
  * The directions' fallback corner: the bottom right of the glass (the test pattern's 120 px frame, x 120..680,
@@ -390,7 +392,7 @@ function optsFrom(settings, drive) {
         // readouts, each on its own switch
         gear: on('hudShowGear'), rpm: on('hudShowRpm'), bar: on('hudShowBar'), boost: on('hudBoost'), limit: on('hudShowLimit'),
         // the boost bar over Ramp's lights, full at boostMax bar
-        boostBar: boostBarOn(settings), boostMax: boostBarMax(settings),
+        boostBar: boostBarOn(settings), boostMax: boostBarMax(settings), boostMin: BOOST_BAR_MIN,
         oil: on('hudShowOil'), coolant: on('hudShowWater'), gearbox: on('hudShowGearbox'),
         // the extra readouts are off unless switched on
         torque: settings.get('hudShowTorque') === true, power: settings.get('hudShowPower') === true,
@@ -487,8 +489,8 @@ function calmOpts(o) {
 }
 
 const TEMPS = [['OIL', 'oil', { cold: 60, hot: 130, warmOil: true }], ['WATER', 'coolant', { cold: 60, hot: 112 }], ['GEARBOX', 'gearbox', { cold: 50, hot: 120 }]];
-// boost in the unit chosen: bar (1 decimal), psi or kPa (whole numbers); temperatures in °C or °F
-const BOOST_UNITS = { bar: [1, 1, 'BOOST'], psi: [14.5038, 0, 'BOOST PSI'], kpa: [100, 0, 'BOOST KPA'] };
+// boost in the unit chosen: bar or psi (1 decimal), kPa (whole numbers); temperatures in °C or °F
+const BOOST_UNITS = { bar: [1, 1, 'BOOST'], psi: [14.5038, 1, 'BOOST PSI'], kpa: [100, 0, 'BOOST KPA'] };
 // torque from Nm: [factor, label, rounded to] (Nm and lb-ft to 5, kgm to 1); power from kW: [factor, label]
 const TORQUE_UNITS = { nm: [1, 'TORQUE', 5], lbft: [0.737562, 'LB-FT', 5], kgm: [1 / 9.80665, 'KGM', 1] };
 const POWER_UNITS = { hp: [1.34102, 'HP'], kw: [1, 'KW'], ps: [1.35962, 'PS'] };
@@ -647,7 +649,7 @@ function demoFrame(tMs, o, cueState, lead, now) {
         chip: dm.chip && o.chip !== 'off' && dm.chipAge < 1500 ? { verdict: dm.chip.verdict, age: dm.chipAge, burst: o.chip === 'burst' } : null,
         shake: o.shake && cue.limiter ? SHAKE[Math.floor(now / 100) % SHAKE.length] : null,
         readouts: readoutsFor(d, dm.gearbox, dm.boost, sp, o, dm),
-        boostBar: o.boostBar ? { v: dm.boost, max: o.boostMax } : null,
+        boostBar: o.boostBar ? { v: dm.boost, min: o.boostMin, max: o.boostMax } : null,
         mode: o.mode && (dm.mode === 'M' || dm.mode === 'S' || dm.mode === 'D') ? dm.mode : null,
         opts: o,
     };
@@ -853,7 +855,7 @@ function start(ctx, src) {
             bbRefusedLogged = false;
             bbCur = hudCanvas(B.w, B.h); bbLast = '';
         }
-        const key = isNum(bb.v) ? String(Math.round(clamp(bb.v / bb.max, -1, 1.01) * 200)) : '-';
+        const key = isNum(bb.v) ? String(Math.round(clamp((bb.v - (bb.min || 0)) / (bb.max - (bb.min || 0)), -0.01, 1.01) * 400)) : '-';
         if (key === bbLast) return;
         bbCur.clear();
         HudM.drawBoostBar(bbCur, bb);
@@ -946,7 +948,7 @@ function start(ctx, src) {
         const so = optsNow();
         if (so.boostBar) {
             const br = boostBarPlaceOf(r), bt = hudCanvas(HudM.BOOST_BAR.rect.w, HudM.BOOST_BAR.rect.h);
-            HudM.drawBoostBar(bt, { v: 1.1, max: so.boostMax });
+            HudM.drawBoostBar(bt, { v: 1.1, min: so.boostMin, max: so.boostMax });
             if (br.w === bt.w) cv.blit(bt, br.x, br.y); else cv.drawImage(bt.d, bt.w, bt.h, br.x, br.y, br.w, br.h);
         }
         if (!cr.pixels(layer, null, asBuffer(cv.d))) log.warn('hud: test pattern pixels refused');
@@ -989,7 +991,7 @@ function start(ctx, src) {
             chip: chipNow(o, now),
             shake: o.shake && cue.limiter ? SHAKE[Math.floor(now / 100) % SHAKE.length] : null,
             readouts: readouts(d, gb, sp, o),
-            boostBar: o.boostBar ? { v: src.boost ? src.boost() : null, max: o.boostMax } : null,
+            boostBar: o.boostBar ? { v: src.boost ? src.boost() : null, min: o.boostMin, max: o.boostMax } : null,
             mode: o.mode && (mode === 'M' || mode === 'S' || mode === 'D') ? mode : null,
             opts: o,
         };
@@ -1102,7 +1104,7 @@ function start(ctx, src) {
         const deg = (c) => Math.round(o.fahrenheit ? c * 9 / 5 + 32 : c) + '°';
         return { d: d, shift: 6700, redline: 7000, max: 8000, blink: true, cue: shiftCue({}, 6300, 0, 6700, 7000, 0), down: 0, peak: 0, chip: null,
             readouts: [{ label: 'BOOST', value: '1.1', tone: 'text' }, { label: 'OIL', value: deg(d.oil), tone: 'text' }, { label: 'WATER', value: deg(d.coolant), tone: 'text' }],
-            boostBar: o.boostBar ? { v: 1.1, max: o.boostMax } : null, opts: o };
+            boostBar: o.boostBar ? { v: 1.1, min: o.boostMin, max: o.boostMax } : null, opts: o };
     }
 
     let lastKey = '';

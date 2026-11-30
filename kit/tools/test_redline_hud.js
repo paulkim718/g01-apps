@@ -344,10 +344,12 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     ok(Hud.optsFrom(st({ hudStyle: 'ramp', hudBoostUnit: 'psi' })).boostMax === o.boostMax, 'boost bar: the same in psi (the unit is only the list\'s)');
     ok(!Hud.optsFrom(st({ hudStyle: 'arc' })).boostBar && !Hud.optsFrom(st({ hudStyle: 'ramp', hudBoostBar: false })).boostBar, 'boost bar: Ramp only, and switched off');
     // the fill: how much of the bars' run is lit, by colour
-    const fill = (v) => { const by = {}; const rec = { polyline: () => {}, quad: (q, c) => { by[c] = (by[c] || 0) + (q[1][0] - q[0][0]); } }; M.drawBoostBar(rec, { v: v, max: o.boostMax }); return by; };
+    const fill = (v) => { const by = {}; const rec = { polyline: () => {}, quad: (q, c) => { by[c] = (by[c] || 0) + (q[1][0] - q[0][0]); } }; M.drawBoostBar(rec, { v: v, min: o.boostMin, max: o.boostMax }); return by; };
     const total = BB.bars.reduce((a, q) => a + q[1][0] - q[0][0], 0), sum = (by) => Object.keys(by).reduce((a, c) => a + by[c], 0), psi = (p) => p / 14.5038;
-    ok(sum(fill(psi(-5))) === 0 && sum(fill(null)) === 0, 'boost bar: vacuum or no reading fills nothing');
-    ok(Math.abs(sum(fill(psi(8.8))) - total / 2) < 0.5, 'boost bar: 8.8 psi of 17.6 fills half the run (' + sum(fill(psi(8.8))).toFixed(1) + ' of ' + total.toFixed(1) + ')');
+    ok(Math.abs(o.boostMin - psi(-1)) < 1e-9, 'boost bar: empty at -1.0 psi');
+    ok(sum(fill(psi(-5))) === 0 && sum(fill(psi(-1))) === 0 && sum(fill(null)) === 0, 'boost bar: -1.0 psi and under, or no reading, fills nothing');
+    ok(Math.abs(sum(fill(0)) - total / 18.6) < 0.5, 'boost bar: 0 psi fills 1 of 18.6 psi (' + sum(fill(0)).toFixed(1) + ')');
+    ok(Math.abs(sum(fill(psi(8.3))) - total / 2) < 0.5, 'boost bar: 8.3 psi (halfway from -1.0 to 17.6) fills half the run (' + sum(fill(psi(8.3))).toFixed(1) + ' of ' + total.toFixed(1) + ')');
     const f16 = fill(psi(16)); ok(f16['#ffd84a'] > 0 && !f16['#ff4636'], 'boost bar: 16 psi has its top part yellow, no red');
     const f18 = fill(psi(18)); ok(Math.abs((f18['#ff4636'] || 0) - total) < 0.5, 'boost bar: 17.6 psi and over all red');
 }

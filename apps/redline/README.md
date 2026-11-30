@@ -94,7 +94,7 @@ Three layouts after BMW M's own head-up displays, in their colours (*Colours* do
   the right.
   **Boost bar** (on by default, *Boost bar over the shift lights*): the shift lights' 8 slanted bars again just
   above them, each on its light's slanted edges, outlined as the unlit lights. The boost fills them left to right
-  as one run: warm white, yellow from 85 %, all red at full. Full at *Boost bar full at* (Units; 17.6 psi by
+  as one run from -1.0 psi (empty) to full: warm white, yellow from 85 %, all red at full. Full at *Boost bar full at* (Units; 17.6 psi by
   default). BOOST stays in the list. It is its own small layer just above the tach picture (there's no room in it),
   scaled and moved with it.
 - **Dial** (after the E60 M5): a ¾ dial round the gear: yellow-green, then an orange advance

@@ -553,9 +553,9 @@ const rBars = (() => {
  * The boost bar over Ramp's shift lights (hud.js: its own image layer, BOOST_BAR.rect in the tach picture's own
  * coordinates, so it sits just above it and scales and moves with it): the lights' own 8 bars (the last twice as wide),
  * moved up along their slant by their height and a gap, so each sits on its light's slanted edges continued. Their
- * outlines as the lights' unlit ones (1 px, half bright); the boost fills them left to right as one run (a part bar
- * filled as a slanted bar of its own): warm white, yellow from 85 % of max, all red at max and over. Vacuum or no
- * reading fills nothing.
+ * outlines as the lights' unlit ones (1 px, half bright); the boost fills them left to right as one run from min (empty,
+ * hud.js: -1.0 psi) to max (full) (a part bar filled as a slanted bar of its own): warm white, yellow from 85 % of the
+ * run, all red at max and over. At or under min, or no reading, fills nothing.
  */
 const BB_GAP = 3;
 const BOOST_BAR = (() => {
@@ -569,9 +569,9 @@ const BOOST_BAR = (() => {
 function drawBoostBar(cv, bb) {
     const R = BOOST_BAR.rect, bars = BOOST_BAR.bars.map((q) => q.map((p) => [p[0] - R.x, p[1] - R.y]));
     bars.forEach((q) => cv.polyline(q.concat([q[0]]), 1, withAlpha(RC.line, 0.5)));
-    const max = bb && isNum(bb.max) && bb.max > 0 ? bb.max : 1.2;
-    if (!bb || !isNum(bb.v) || bb.v <= 0) return;
-    const p = clamp(bb.v / max, 0, 1), full = bb.v >= max;
+    const max = bb && isNum(bb.max) && bb.max > 0 ? bb.max : 1.2, min = bb && isNum(bb.min) && bb.min < max ? bb.min : 0;
+    if (!bb || !isNum(bb.v) || bb.v <= min) return;
+    const p = clamp((bb.v - min) / (max - min), 0, 1), full = bb.v >= max;
     // the bars' widths along their bottom edge, as one run
     const ws = bars.map((q) => q[1][0] - q[0][0]), total = ws.reduce((a, w) => a + w, 0);
     let at = 0;

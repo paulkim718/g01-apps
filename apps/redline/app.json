@@ -197,6 +197,7 @@
     {"key": "hudShowSpeed", "label": "Speed (km/h or mph, as Speed unit; on Ramp under the gear)", "type": "bool", "default": false, "when": {"hud": ["on", "test"], "hudAll": [true]}, "group": "HUD: readouts"},
     {"key": "hudShowRpm", "label": "RPM", "type": "bool", "default": true, "when": {"hud": ["on", "test"], "hudAll": [true]}, "group": "HUD: readouts"},
     {"key": "hudBoost", "label": "Boost", "type": "bool", "default": true, "when": {"hud": ["on", "test"], "hudAll": [true]}, "group": "HUD: readouts"},
+    {"key": "hudBoostSource", "label": "Boost source", "type": "choice", "default": "auto", "when": {"hud": ["on", "test"], "hudAll": [true]}, "options": [["auto", "Auto (engine unit, else the sport display)"], ["dme", "Engine unit (UDS)"], ["fes", "Sport display"]], "group": "HUD: readouts"},
     {"key": "hudShowTorque", "label": "Torque", "type": "bool", "default": false, "when": {"hud": ["on", "test"], "hudAll": [true]}, "group": "HUD: readouts"},
     {"key": "hudShowPower", "label": "Power (from torque and rpm)", "type": "bool", "default": false, "when": {"hud": ["on", "test"], "hudAll": [true]}, "group": "HUD: readouts"},
     {"key": "hudShowG", "label": "G-force (sideways and braking / accelerating together)", "type": "bool", "default": false, "when": {"hud": ["on", "test"], "hudAll": [true]}, "group": "HUD: readouts"},

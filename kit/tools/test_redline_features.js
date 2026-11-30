@@ -105,7 +105,9 @@ const ctxOf = (key) => (ALONE[key] ? Object.assign({}, NONE, ALONE[key]) : {});
 // test_redline_running.js); hudTyresSeen: found by the app
 const SKIP = ['hudHybridSeen', 'hudTyresSeen', 'hudTyreWidget', 'hudTyreCar', 'hudTyreTarget', 'hudTyreTemp', 'hudAll', 'hudKnockWarn', 'hudLaunch', 'hudComfortMode', 'hudHybridMode', 'hud', 'hudSize', 'hudX', 'hudY', 'hudFps', 'hudReadoutRate', 'hudLead', 'hudHandBack', 'hudComfort', 'hudStyle',
     // the directions: their own layer (test_redline_hud_nav.js), not the tach's picture
-    'hudNav', 'hudNavX', 'hudNavY'];
+    'hudNav', 'hudNavX', 'hudNavY',
+    // where the boost comes from (engine unit or sport display), not how it's drawn (test_redline_boost.js)
+    'hudBoostSource'];
 const variants = [];
 spec.settings.filter((s) => s.key && (/^hud/.test(s.key) || s.key === 'lights') && SKIP.indexOf(s.key) < 0).forEach((s) => {
     if (s.type === 'bool') variants.push([s.key, !s.default]);

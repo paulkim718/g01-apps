@@ -819,6 +819,7 @@ Useful lines:
 | `shiftmap.js` | Learned torque curve, gear ratios, per-gear shift points |
 | `files.js` | `writeAtomic`: the learned files written whole or not at all (temp file, then rename) |
 | `fuel.js` | Fuel use: the engine unit's fuel rate (read-only UDS / OBD), smoothed; the readout in l/100 km, mpg or km/l |
+| `boostdme.js` | Boost from the engine unit (read-only UDS 22 F470 / F487 / F40B, else OBD 01 0B) minus the outside air pressure, for the HUD's boost readout (setting "Boost source") |
 | `powerlog.js` | The car's own power meter and fuel-use displays logged raw to `redline-power.log` (scale learning) |
 | `quietlog.js` | keeps redline.log small: the same kind of line at most every 10 minutes, with a count of the ones held back |
 | `gearbox.js` | Gearbox oil temperature (EGS `0x18` over read-only UDS 22, or SOME/IP BasicDataSet) |

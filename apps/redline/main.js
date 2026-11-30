@@ -31,6 +31,7 @@
  *   gearbox.js   gearbox oil temperature for the HUD (EGS over read-only UDS, or BasicDataSet)
  *   knock.js     knock retard from the engine unit for the HUD's knock warning and readout (read-only UDS)
  *   fuel.js      fuel use from the engine unit for the HUD's fuel readout (read-only UDS / OBD)
+ *   boostdme.js  boost from the engine unit for the HUD's boost readout (read-only UDS / OBD)
  *   powerlog.js  the car's own power and fuel displays, logged raw while those readouts are on (scale learning)
  *   electrical.js  12 V and hybrid battery readouts for the HUD (car signals and read-only UDS)
  *   tyres.js     tyre pressures, targets and temperatures from the car's signals (Redline's own reading)
@@ -61,6 +62,7 @@ const HudDraw = require('./hud-draw');
 const GearboxTemp = require('./gearbox');
 const KnockWatch = require('./knock');
 const FuelWatch = require('./fuel');
+const BoostWatch = require('./boostdme');
 const { DmeGear } = require('./dmegear');
 const TwinDme = require('./kit/twin_dme');
 const PowerLog = require('./powerlog');
@@ -162,6 +164,9 @@ async function runRedline(ctx) {
         const knock = new KnockWatch(ctx, () => gearbox.diag(), { twin });
         // fuel use from the engine unit, the same link; polled only while the fuel readout is on and the engine runs
         const fuel = new FuelWatch(ctx, () => gearbox.diag(), { diesel: () => engine.profile() === 'diesel', twin });
+        // boost from the engine unit, the same link; polled only while the boost readout is on, the engine runs and
+        // "Boost source" isn't the sport display
+        const boostDme = new BoostWatch(ctx, () => gearbox.diag());
         // 12 V and hybrid battery from the car (signals, and read-only UDS on the same link); hybrid ones only on a hybrid
         const electrical = new Electrical(ctx, () => gearbox.diag());
         // tyre pressures, targets and temperatures from the car's own signals (no requests to any unit)
@@ -1268,7 +1273,17 @@ async function runRedline(ctx) {
             launch: (now, mph) => launch.last(now, mph),
             // 'sport', 'comfort', 'eco', 'hybrid' or null (unknown, the demo data): the HUD shows as set up
             driveMode: () => (car.data().demo ? null : hudDriveMode()),
-            boost: () => (boost.moved && Date.now() - boost.t < 2000 && !car.data().demo ? boost.v : null),
+            // "Boost source": the engine unit (UDS), the sport display (FES), or Auto: the engine unit while it
+            // answers, else the sport display
+            boost: () => {
+                if (car.data().demo) return null;
+                const how = settings.get('hudBoostSource') || 'auto';
+                const fes = boost.moved && Date.now() - boost.t < 2000 ? boost.v : null;
+                if (how === 'fes') return fes;
+                const dme = boostDme.value();
+                return how === 'dme' ? dme : dme !== null ? dme : fes;
+            },
+            boostDme, boostFromDme: () => (settings.get('hudBoostSource') || 'auto') !== 'fes',
             // torque, pedal, g, outside for the extra readouts (none from the demo data)
             extras: () => (car.data().demo ? null : Object.assign(electrical.value(), { tyres: tyres.value() }, {
                 torque: Date.now() - torque.t < 2000 ? torque.v : null,

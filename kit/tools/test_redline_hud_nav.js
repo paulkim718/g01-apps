@@ -304,6 +304,26 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     });
 }
 
+// ---- Ramp: the directions 25 px under the tach, their right edge on the scale's 8 ----
+{
+    const HD = require(path.join(TH.ROOT, 'apps', 'redline', 'hud-draw'));
+    const st = (o) => ({ get: (k) => o[k] });
+    [{ hudStyle: 'ramp' }, { hudStyle: 'ramp', hudX: 60, hudY: -20 }].forEach((set) => {
+        const t = Hud.placeOf(st(set)), nr = Hud.navPlaceOf(st(set), 8000), o = Hud.optsFrom(st(set));
+        ok(nr.y === t.y + t.h + 25, 'ramp ' + JSON.stringify(set) + ': 25 px under the tach (' + (nr.y - t.y - t.h) + ')');
+        const f = Hud.demoFrame(900, o, {}, 0, 900); f.chip = null; f.boostBar = null;
+        const c = new Canvas(HD.IW, HD.IH); c.snapText = true; HD.drawLayer(c, f, 'bg');
+        let r8 = -1; for (let y = 34; y < 50; y++) for (let x = 340; x < HD.IW; x++) if (c.d[(y * HD.IW + x) * 4 + 3] > 40) r8 = Math.max(r8, x);
+        [{ kind: 'turn', dir: 'RIGHT', dist: '0.3', unit: 'mi', road: 'Main St' }, { kind: 'turn', dir: 'LEFT', dist: '500', unit: 'ft', road: '' }, N.SAMPLE].forEach((m, i) => {
+            const nc = new Canvas(N.NW, N.NH); nc.snapText = true; N.drawNav(nc, m, { palette: 'colour', align: 'right' });
+            let rr = -1; for (let y = 0; y < N.NH; y++) for (let x = 0; x < N.NW; x++) if (nc.d[(y * N.NW + x) * 4 + 3] > 40) rr = Math.max(rr, x);
+            ok(nr.x + rr === t.x + r8, 'ramp ' + JSON.stringify(set) + ' ' + i + ': right edge on the 8 (' + (nr.x + rr) + ' / ' + (t.x + r8) + ')');
+        });
+    });
+    const t = Hud.placeOf(st({})), nr = Hud.navPlaceOf(st({}));
+    ok(nr.y === t.y + t.h + 4 && Math.abs(nr.x + nr.w / 2 - (t.x + t.w / 2) - 60) <= 1, 'other layouts: as before (4 px under, 60 px right of centre)');
+}
+
 // ---- the layer in hud.js -------------------------------------------------------------------------------------------
 // ---- iDrive 8's HUD (cluster-render's hello: hud:353x203, all of it shown): the tach and directions inside it ----
 {

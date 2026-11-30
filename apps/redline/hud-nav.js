@@ -475,7 +475,7 @@ function gapText(gap, unit, uk) {
 /**
  * The directions picture: cv a NW x NH Canvas (cleared here). m: nav.js's object (null: left empty).
  * opts: { palette (hud-draw's names; arrows and text in its text colour, roads not taken dim), align ('right',
- * the default, or 'center') }. Right-aligned or centred: [arrow] then the distance over the street, or over the lanes when there are some.
+ * the default, or 'center'; 'right' given: each line right-aligned in its space too) }. Right-aligned or centred: [arrow] then the distance over the street, or over the lanes when there are some.
  * Returns where it drew: { x (the arrow's box), lanes: { x, w (a cell) } | null }, or null.
  */
 function drawNav(cv, m, opts) {
@@ -507,19 +507,24 @@ function drawNav(cv, m, opts) {
     const out = { x: x, lanes: null };
     drawArrow(cv, m, x + AW / 2, NH / 2, 0.85, col, dim);
     x += AW + GAP;
+    // opts.align 'right' (Ramp: on the scale's 8): each line of text, and the lanes, right-aligned too, so the
+    // right edge is the same whatever the distance; the arrow stays put (TEXT_MIN)
+    const flush = !!(opts && opts.align === 'right'), xr = NW - 2;
+    const at = (w) => (flush ? xr - w : x);
     // the distance on top, the street, "then" or the lanes under it; alone: in the middle
     const under = !!(road || nL || thLine);
     let dEnd = x;
     // (with two street lines the distance sits a little higher)
     const two = roadLines.length > 1, dy = under ? (two ? 29 : 32) : 50;
     if (dist) {
-        const dw = cv.text(dist, x, dy, DIST, col, DOPTS);
-        dEnd = x + dw + 4 + cv.text(unit, x + dw + 4, dy, UNIT, col, UOPTS);
+        const dx0 = at(distW + (th && nL ? 4 + THEN_A : 0));
+        const dw = cv.text(dist, dx0, dy, DIST, col, DOPTS);
+        dEnd = dx0 + dw + 4 + cv.text(unit, dx0 + dw + 4, dy, UNIT, col, UOPTS);
     }
-    if (two) roadLines.forEach((l, i) => cv.text(l, x, (dist ? 50 : 36) + i * 17, ROAD2, withAlpha(col, 0.85), ROPTS));
-    else if (road) cv.text(road, x, dist ? 60 : 46, roadSize, withAlpha(col, 0.85), ROPTS);
+    if (two) roadLines.forEach((l, i) => cv.text(l, at(cv.textWidth(l, ROAD2, ROPTS)), (dist ? 50 : 36) + i * 17, ROAD2, withAlpha(col, 0.85), ROPTS));
+    else if (road) cv.text(road, at(cv.textWidth(road, roadSize, ROPTS)), dist ? 60 : 46, roadSize, withAlpha(col, 0.85), ROPTS);
     if (thLine) {
-        const y = dist ? 60 : 46, tx = x + cv.text('then', x, y, THEN_T, withAlpha(col, 0.85), ROPTS) + 4;
+        const y = dist ? 60 : 46, x0 = at(thW), tx = x0 + cv.text('then', x0, y, THEN_T, withAlpha(col, 0.85), ROPTS) + 4;
         drawArrow(cv, th, tx + THEN_A / 2, y - 7, THEN_S, col, dim);
         if (thGap) cv.text(thGap, tx + THEN_A + 4, y, THEN_T, withAlpha(col, 0.85), ROPTS);
         out.then = { x: tx, w: THEN_A };
@@ -527,7 +532,7 @@ function drawNav(cv, m, opts) {
         drawArrow(cv, th, dEnd + 4 + THEN_A / 2, 20, THEN_S, col, dim);
         out.then = { x: dEnd + 4, w: THEN_A };
     }
-    if (nL) { drawLanes(cv, m.lanes, x, dist ? 57 : NH / 2, lw, col, dim); out.lanes = { x: x, w: lw }; }
+    if (nL) { const lx = at(nL * lw + 1); drawLanes(cv, m.lanes, lx, dist ? 57 : NH / 2, lw, col, dim); out.lanes = { x: lx, w: lw }; }
     return out;
 }
 

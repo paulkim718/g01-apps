@@ -186,6 +186,10 @@ const BOOST_BAR_MIN = -1.0 / PSI_PER_BAR;
 const NAV_RIGHT = 672, NAV_BOTTOM = 356, NAV_GAP = 4, NAV_SLACK = 20;
 // the directions' place under (or above) the tach: this many px right of its centre
 const NAV_SHIFT = 60;
+// Ramp: the directions this far under the tach picture, their right edge on the scale's last number (the 8)
+const NAV_RAMP_GAP = 25;
+// (drawNav right-aligned keeps 2 px in from its box's right edge)
+const NAV_RIGHT_PAD = 2;
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
@@ -219,24 +223,26 @@ function useScene(targets) {
 }
 const overlapOf = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /**
- * Where the directions go: just under the tach, NAV_SHIFT px right of its centre (placeOf's rectangle holds the rev bar, gear,
+ * Where the directions go: just under the tach, NAV_SHIFT px right of its centre; on Ramp NAV_RAMP_GAP px under it,
+ * right-aligned with the scale's last number (the 8 at 8,000 rpm: maxRpm, the tach's top) (placeOf's rectangle holds the rev bar, gear,
  * readouts, grade and arrows), so they follow the tach's Size / Position; "hudNavX" / "hudNavY" move them from
  * there. BMW's speed at the bottom left is not avoided: move the whole HUD right (Position) to clear it.
  * When there's no room under the tach on the glass (a big or low tach, iDrive 8's small HUD), the first place
  * that's clear of it and on the glass: above it, then the glass's bottom right corner, right of the tach, left of
  * it; then one only clear of it; with nowhere clear, the place that covers least of it.
  */
-function navPlaceOf(settings) {
-    const w = HudNav.NW, h = HudNav.NH, t = placeOf(settings);
+function navPlaceOf(settings, maxRpm) {
+    const w = HudNav.NW, h = HudNav.NH, t = placeOf(settings), ramp = settings.get('hudStyle') === 'ramp';
     const dx = clamp(Number(settings.get('hudNavX')) || 0, -400, 400), dy = clamp(Number(settings.get('hudNavY')) || 0, -200, 100);
     const at = (x, y) => ({ x: clamp(Math.round(x), 0, SCENE.w - w), y: clamp(Math.round(y), 0, SCENE.h - h), w: w, h: h });
     // the spot is picked without the user's offsets, which then move it from there (moved into the tach on
     // purpose: left there, rather than jumping elsewhere)
     // (the spots kept NAV_GAP in from the scene's edges; whether they're on the glass is checked below)
     const spot = (x, y) => at(clamp(x, NAV_GAP, SCENE.w - w - NAV_GAP), clamp(y, NAV_GAP, SCENE.h - h - NAV_GAP));
-    const cx = t.x + (t.w - w) / 2 + NAV_SHIFT;
+    const k = t.w / IW, gap = ramp ? NAV_RAMP_GAP : NAV_GAP;
+    const cx = ramp ? t.x + (HudM.rampScaleRight(isNum(maxRpm) && maxRpm > 0 ? maxRpm : 8000) + 1) * k + NAV_RIGHT_PAD - w : t.x + (t.w - w) / 2 + NAV_SHIFT;
     const corner = spot(SCENE.navRight - w, SCENE.navBottom - h);
-    const tries = [spot(cx, t.y + t.h + NAV_GAP),           // under the tach
+    const tries = [spot(cx, t.y + t.h + gap),               // under the tach
         spot(cx, t.y - h - NAV_GAP),                        // above it
         corner,
         spot(t.x + t.w + NAV_GAP, corner.y),                // right of it
@@ -248,6 +254,8 @@ function navPlaceOf(settings) {
     if (!best) { best = tries[0]; tries.forEach((r) => { if (overlapOf(r, t) < overlapOf(best, t)) best = r; }); }
     return at(best.x + dx, best.y + dy);
 }
+/** The directions' alignment in their box: right on Ramp (on the scale's 8), else centred. */
+function navAlignOf(settings) { return settings.get('hudStyle') === 'ramp' ? 'right' : 'center'; }
 /** "hudNav": off / route (while a route runs, the default) / near (under 1 km, and lanes). */
 function navModeOf(settings) { const m = settings.get('hudNav'); return m === 'off' || m === 'near' ? m : 'route'; }
 
@@ -815,7 +823,7 @@ function start(ctx, src) {
         if (!m && !tv) { dropNav(); return; }
         if (!navLayer) {
             if (monoMs() - navFailedAt < NAV_RETRY_MS) return;
-            const r = navPlaceOf(placeView());
+            const r = navPlaceOf(placeView(), src.maxRpm());
             navLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: HudNav.NW, ih: HudNav.NH, fps: 5, sampling: 'bilinear' });
             if (!navLayer) { if (!navRefusedLogged) { navRefusedLogged = true; log.warn('hud: directions layer refused by the client'); } return; }
             navRefusedLogged = false;
@@ -825,7 +833,7 @@ function start(ctx, src) {
         const key = m ? HudNav.navKey(m, no) : HudTyres.widgetKey(tv.ty, tv.w, no.palette);
         if (!navFirst && key === navLast) return;
         navLast = key;
-        if (m) HudNav.drawNav(navCur, m, Object.assign({ align: 'center' }, no)); else HudTyres.drawWidget(navCur, tv.ty, tv.w, no.palette);
+        if (m) HudNav.drawNav(navCur, m, Object.assign({ align: navAlignOf(placeView()) }, no)); else HudTyres.drawWidget(navCur, tv.ty, tv.w, no.palette);
         if (navFirst) { if (cr.pixels(navLayer, null, asBuffer(navCur.d))) navFirst = false; }
         else {
             // one box (changedBoxes' bands are the tach's)
@@ -936,11 +944,11 @@ function start(ctx, src) {
         // widget's sample there when the directions are off and the widget isn't (on a car that sends tyres)
         const tw = HudTyres.widgetOf(settings), tyresOn = tw.show !== 'off' && settings.get('hudTyresSeen') === true;
         if (navModeOf(settings) !== 'off' || tyresOn) {
-            const nr = navPlaceOf(placeView());
+            const nr = navPlaceOf(placeView(), src.maxRpm());
             cv.strokeRoundRect(nr.x, nr.y, nr.w, nr.h, 6, 1, withAlpha(CYAN, 0.6));
             if (nr.w === HudNav.NW) {
                 const t = hudCanvas(HudNav.NW, HudNav.NH);
-                if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: 'center' }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
+                if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: navAlignOf(placeView()) }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
                 cv.blit(t, nr.x, nr.y);
             }
         }
@@ -1194,7 +1202,7 @@ function start(ctx, src) {
             const pr = rect();
             if (rectKey(pr) !== placedKey) {
                 cr.set(layer, pr); placedKey = rectKey(pr);
-                if (navLayer) cr.set(navLayer, navPlaceOf(placeView()));
+                if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm()));
                 if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(pr));
                 log.info('hud: moved to ' + pr.x + ',' + pr.y + ' ' + pr.w + 'x' + pr.h + ' (the driving mode\'s own place)');
             }
@@ -1274,7 +1282,7 @@ function start(ctx, src) {
 
     const showTach = safe('tach', () => {
         const r = rect();
-        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
+        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
         dropLayer();
         // hidden by the driving mode: no layer yet, the timer makes it when the mode allows
         // (or the car off or switching on / off: the timer makes it once that's over, holdOff)

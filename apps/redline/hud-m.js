@@ -849,4 +849,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR, drawBoostBar, RL };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, rampScaleRight };

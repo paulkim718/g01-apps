@@ -547,6 +547,33 @@ const rBars = (() => {
     }
     return out;
 })();
+/*
+ * The boost bar over the shift lights (hud.js: f.boostBar = { v, max } in bar, setting "Boost bar over the shift
+ * lights"): the lights' slanted bars, the same height, slant and gap, BB.n of them over the same x range, BB.gap px
+ * above them (y < 0 here: hud-draw draws the Ramp smaller and lower while it's on, hud.js's placeOf makes the picture
+ * that much bigger, so the Ramp keeps its size and place and the bar sits over it). A bar lights once the boost
+ * passes its middle: cream, yellow from 85 % of max, the last one red; the unlit ones as faint outlines (static).
+ * Vacuum (or no reading) lights none.
+ */
+const BB = { n: 16, gap: 3 };
+const bbBars = (() => {
+    const h = RL.y1 - RL.y0, y1 = RL.y0 - BB.gap, y0 = y1 - h;
+    const unit = (RL.x1 - RL.x0 - RL.slant - (BB.n - 1) * RL.gap) / BB.n, out = [];
+    for (let i = 0; i < BB.n; i++) {
+        const x = RL.x0 + i * (unit + RL.gap);
+        out.push([[x, y1], [x + unit, y1], [x + unit + RL.slant, y0], [x + RL.slant, y0]]);
+    }
+    return out;
+})();
+function rampBoostBar(cv, bb, layer) {
+    const max = isNum(bb.max) && bb.max > 0 ? bb.max : 1.2;
+    if (layer !== 'fg') bbBars.forEach((q) => cv.polyline(q.concat([q[0]]), 1, withAlpha(RC.line, 0.35)));
+    if (layer === 'bg' || !isNum(bb.v) || bb.v <= 0) return;
+    bbBars.forEach((q, i) => {
+        if (bb.v < (i + 0.5) / BB.n * max) return;
+        cv.quad(q, i === BB.n - 1 ? RC.red : (i + 0.5) / BB.n >= 0.85 ? RC.yellow : RC.fill);
+    });
+}
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;
     const fl = flashOn(o, cue), flashCol = flashColour(o, cue, h, RC.red);
@@ -614,6 +641,7 @@ function drawRamp(cv, f, layer, h) {
         });
     }
     if (meter) rampMeter(cv, meter.bar, h.P, layer, max);
+    if (f.boostBar) rampBoostBar(cv, f.boostBar, layer);
     if (!fg) return;
     // the gear's foot level with the 0's (the 0 is 8 px under the climb's start, 10 tall), the line under it, then the
     // first readout under the line. Any gear font sits on that foot (a text font on its baseline), so none touches the line
@@ -798,4 +826,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM };
+module.exports = { drawM, BOOST_BAR: BB, bbBars };

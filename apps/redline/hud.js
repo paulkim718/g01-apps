@@ -160,8 +160,20 @@ function placeOf(settings) {
     const w = Math.round(IW * k), h = Math.round(IH * k);
     const x = Math.round((SCENE.w - IW) / 2) + Math.round((IW - w) / 2) + clamp(numOf(settings, 'hudX', 0), -120, 280);
     const y = SCENE.baseY + clamp(numOf(settings, 'hudY', 0), -120, 220);
+    if (boostBarOn(settings)) {
+        // Ramp with the boost bar: the picture 1 / k bigger and moved up and left by the room the bar takes, so the
+        // Ramp (drawn at k in it, hud-draw RAMP_BB) keeps the size and place it has without the bar
+        const B = Draw.RAMP_BB, kk = k / B.k, W = Math.round(IW * kk), H = Math.round(IH * kk);
+        const X = x - Math.round(B.ox * kk), Y = clamp(y, 0, SCENE.h - h) - Math.round(B.oy * kk);
+        return { x: clamp(X, 0, SCENE.w - W), y: clamp(Y, 0, SCENE.h - H), w: W, h: H };
+    }
     return { x: clamp(x, 0, SCENE.w - w), y: clamp(y, 0, SCENE.h - h), w: w, h: h };
 }
+/** The boost bar over Ramp's shift lights: the Ramp layout and its setting on (the default). */
+function boostBarOn(settings) { return settings.get('hudStyle') === 'ramp' && settings.get('hudBoostBar') !== false; }
+// "Boost bar full at" (psi) in bar
+const PSI_PER_BAR = 14.5038;
+const boostBarMax = (settings) => clamp(Number(settings.get('hudBoostBarMax')) || 17.6, 5, 45) / PSI_PER_BAR;
 
 /*
  * The directions' fallback corner: the bottom right of the glass (the test pattern's 120 px frame, x 120..680,
@@ -174,11 +186,13 @@ const NAV_SHIFT = 60;
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
-// the glass the driver sees whole (the test pattern's 120 px frame on the G21)
-const GLASS = { x: 120, y: 120, w: 560, h: 240 };
+// the glass the driver sees whole: the test pattern's 120 px frame on the G21, 50 px more at the top on a G01 (its
+// owner, 2026-11-30)
+const GLASS = { x: 120, y: 70, w: 560, h: 290 };
 /** The part of the HUD's 800x480 scene seen through the windshield, measured from car photos by bimmer-lab
  * (github.com/bimmer-lab/apps shared/visible.js, MIT, 2026-11-05; it moves with the driver's eye height). */
-const HUD_WINDOW = { x: 120, y: 100, w: 485, h: 278 };
+// (50 px more at the top on a G01, as the glass above)
+const HUD_WINDOW = { x: 120, y: 50, w: 485, h: 328 };
 /*
  * The HUD's scene: iDrive 7's 800x480, of which only part is seen (above), or the size cluster-render names
  * in its hello (iDrive 8: "hud:353x203", all of it shown, above the HUD's own speed bar: no BMW speed in it).
@@ -374,6 +388,8 @@ function optsFrom(settings, drive) {
         palette: settings.get('hudPalette') || 'colour',
         // readouts, each on its own switch
         gear: on('hudShowGear'), rpm: on('hudShowRpm'), bar: on('hudShowBar'), boost: on('hudBoost'), limit: on('hudShowLimit'),
+        // the boost bar over Ramp's lights, full at boostMax bar
+        boostBar: boostBarOn(settings), boostMax: boostBarMax(settings),
         oil: on('hudShowOil'), coolant: on('hudShowWater'), gearbox: on('hudShowGearbox'),
         // the extra readouts are off unless switched on
         torque: settings.get('hudShowTorque') === true, power: settings.get('hudShowPower') === true,
@@ -630,6 +646,7 @@ function demoFrame(tMs, o, cueState, lead, now) {
         chip: dm.chip && o.chip !== 'off' && dm.chipAge < 1500 ? { verdict: dm.chip.verdict, age: dm.chipAge, burst: o.chip === 'burst' } : null,
         shake: o.shake && cue.limiter ? SHAKE[Math.floor(now / 100) % SHAKE.length] : null,
         readouts: readoutsFor(d, dm.gearbox, dm.boost, sp, o, dm),
+        boostBar: o.boostBar ? { v: dm.boost, max: o.boostMax } : null,
         mode: o.mode && (dm.mode === 'M' || dm.mode === 'S' || dm.mode === 'D') ? dm.mode : null,
         opts: o,
     };
@@ -936,6 +953,7 @@ function start(ctx, src) {
             chip: chipNow(o, now),
             shake: o.shake && cue.limiter ? SHAKE[Math.floor(now / 100) % SHAKE.length] : null,
             readouts: readouts(d, gb, sp, o),
+            boostBar: o.boostBar ? { v: src.boost ? src.boost() : null, max: o.boostMax } : null,
             mode: o.mode && (mode === 'M' || mode === 'S' || mode === 'D') ? mode : null,
             opts: o,
         };
@@ -1047,7 +1065,8 @@ function start(ctx, src) {
         const o = optsNow(), d = { rpm: 6300, gear: 3, stage: 'D', oil: 96, coolant: 97 };
         const deg = (c) => Math.round(o.fahrenheit ? c * 9 / 5 + 32 : c) + '°';
         return { d: d, shift: 6700, redline: 7000, max: 8000, blink: true, cue: shiftCue({}, 6300, 0, 6700, 7000, 0), down: 0, peak: 0, chip: null,
-            readouts: [{ label: 'BOOST', value: '1.1', tone: 'text' }, { label: 'OIL', value: deg(d.oil), tone: 'text' }, { label: 'WATER', value: deg(d.coolant), tone: 'text' }], opts: o };
+            readouts: [{ label: 'BOOST', value: '1.1', tone: 'text' }, { label: 'OIL', value: deg(d.oil), tone: 'text' }, { label: 'WATER', value: deg(d.coolant), tone: 'text' }],
+            boostBar: o.boostBar ? { v: 1.1, max: o.boostMax } : null, opts: o };
     }
 
     let lastKey = '';
@@ -1165,7 +1184,7 @@ function start(ctx, src) {
         // and its boost pressure only while the boost readout is on, the engine runs and the source isn't the sport display
         if (src.boostDme) {
             const run = isNum(src.data().rpm) && src.data().rpm > 400 && !src.data().demo;
-            if (oNow.boost && run && (!src.boostFromDme || src.boostFromDme())) src.boostDme.start(); else src.boostDme.stop();
+            if ((oNow.boost || oNow.boostBar) && run && (!src.boostFromDme || src.boostFromDme())) src.boostDme.start(); else src.boostDme.stop();
         }
         const f = frameData();
         // the same inputs draw the same frame: skip it (idle, a steady cruise, no rpm)

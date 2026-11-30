@@ -904,7 +904,9 @@ async function runRedline(ctx) {
                     ['G-force', o.g, () => P.set('hudShowG', !o.g)],
                     ['Knock', o.knock, () => P.set('hudShowKnock', !o.knock)],
                     ['Fuel', o.fuel, () => P.set('hudShowFuel', !o.fuel)],
-                ].concat(tyres.seen() ? [['Tyres', o.tyres, () => P.set('hudShowTyres', !o.tyres)]] : []));
+                ].concat(tyres.seen() ? [['Tyres', o.tyres, () => P.set('hudShowTyres', !o.tyres)]] : [])
+                    // Ramp: the boost bar over its shift lights
+                    .concat(o.style === 'ramp' ? [['Boost bar', o.boostBar, () => P.set('hudBoostBar', !o.boostBar)]] : []));
                 switches(cv, t, R2, 'TEMPS', [
                     ['Oil', o.oil, () => P.set('hudShowOil', !o.oil)],
                     ['Water', o.coolant, () => P.set('hudShowWater', !o.coolant)],

@@ -36,6 +36,10 @@ const M = require('./hud-m');
 const Theme = require('./hud-theme');
 
 const IW = 400, IH = 130;
+// Ramp with the boost bar: its drawing at k (its ink reaches y 128 at most: a full list, the power meter's 5 px), centred,
+// its foot at the picture's bottom; hud.js's placeOf makes the picture 1 / k bigger so it keeps its size on the glass
+const RAMP_BB = { k: 0.86 };
+RAMP_BB.ox = IW * (1 - RAMP_BB.k) / 2; RAMP_BB.oy = IH - 128 * RAMP_BB.k;
 const TEMP_X = 150;          // the readouts start here: BMW draws its assistance graphic under the left of the bar
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -368,6 +372,8 @@ function lightsRow(x, y, w, d) {
 function drawLayer(cv, f, layer) {
     const o = f.opts, d = f.d, P = palette(o.style === 'vfd' ? 'vfd' : o.palette), cue = f.cue;
     if (o.style === 'arc' || o.style === 'ramp' || o.style === 'dial' || o.style === 'pill') {
+        // Ramp with the boost bar over its lights: drawn RAMP_BB.k smaller and RAMP_BB.oy lower, the bar in the room above
+        if (o.style === 'ramp' && f.boostBar) cv = scaled(cv, RAMP_BB.k, RAMP_BB.ox, RAMP_BB.oy);
         M.drawM(cv, f, layer, { P: P, gearText: gearText, drawDown: drawDown, lightCol: lightCol, RACE_BLUE: RACE_BLUE, gearFont: gearFont, base: layer === 'fg' ? fgBase : null,
             drawLights: drawLights, seg7: seg7 });
         return;
@@ -457,7 +463,7 @@ function drawLayer(cv, f, layer) {
 /** The key of the static ('bg') layer: what it depends on. */
 function bgKey(f) {
     const o = f.opts, c = f.cue;
-    return [o.style, o.style === 'vfd' ? 'vfd' : o.palette, o.gear, o.rpm, o.bar, o.lights, o.gt3, o.dim, o.lightStyle, o.clearLabels, f.redline, f.max, c.shift || c.limiter, c.limiter,
+    return [o.style, o.style === 'vfd' ? 'vfd' : o.palette, f.boostBar ? 'bb' + f.boostBar.max : '', o.gear, o.rpm, o.bar, o.lights, o.gt3, o.dim, o.lightStyle, o.clearLabels, f.redline, f.max, c.shift || c.limiter, c.limiter,
         // the power meter's bar: its wideness and range (where the zero tick is) are static too
         f.chip ? 'chip' : (f.readouts || []).map((r) => r.label + (r.bar ? '~' + (r.wide ? 'w' : '') + r.bar.lo + '~' + r.bar.hi : '')).join(','),
         // the meter under the bar shows with a grade too
@@ -529,4 +535,4 @@ function scaled(r, k, ox, oy) {
     };
 }
 
-module.exports = { scaled, lightCol, gearFont, drawHud, drawLayer, drawDown, gearText, PALETTES, IW, IH, TEMP_X };
+module.exports = { scaled, lightCol, gearFont, drawHud, drawLayer, drawDown, gearText, PALETTES, IW, IH, TEMP_X, RAMP_BB };

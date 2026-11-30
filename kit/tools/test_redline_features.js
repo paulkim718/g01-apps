@@ -28,6 +28,8 @@ const NOT_ON = {
     hudRpmFormat: { layouts: ['minimal', 'wings'].concat(SEG7), why: 'no readouts row / own 7-segment rpm' },
     hudLabels: { layouts: ['minimal', 'wings'], why: 'no labels drawn' },
     hudBoost: { layouts: ['minimal', 'wings'], why: 'no readouts row' },
+    hudBoostBar: { layouts: LAYOUTS.filter((l) => l !== 'ramp'), why: 'the boost bar is Ramp\'s (over its shift lights)' },
+    hudBoostBarMax: { layouts: LAYOUTS.filter((l) => l !== 'ramp'), why: 'the boost bar is Ramp\'s (over its shift lights)' },
     hudBoostUnit: { layouts: ['minimal', 'wings'], why: 'no readouts row' },
     hudShowSpeed: { layouts: ['minimal', 'wings'], why: 'no readouts row' },
     hudShowTorque: { layouts: ['minimal', 'wings'], why: 'no readouts row' },
@@ -66,7 +68,8 @@ const D = { rpm: 5637, gear: 3, stage: 'D', oil: 95, coolant: 90 };
 const TY = Hud.demoAt(0).tyres;
 const X = { tyres: TY, torque: 400, gLat: 0.4, gLong: 0.3, outside: 2, pedal: 60, knock: 3, soc12: 82, v12: 14.2, hvSoc: 64, hvKw: -18, hvTemp: 27, hvVolt: 352, fuelLph: 9.6, kmh: 80 };
 function picture(over, style, state) {
-    const settings = { get: (k) => (k in over ? over[k] : def[k]) };
+    // (the layout as a setting too: the boost bar is Ramp's, optsFrom reads it from there)
+    const settings = { get: (k) => (k in over ? over[k] : k === 'hudStyle' ? style : def[k]) };
     const o = Object.assign({}, Hud.optsFrom(settings), { style: style });
     o.gearFont = Hud.gearFontOf(settings.get('hudGearFont'), style);
     const lim = state === 'limiter', sh = state === 'shift';
@@ -77,6 +80,7 @@ function picture(over, style, state) {
         chip: state === 'graded' && o.chip !== 'off' ? { verdict: 'SPOT ON', age: 150, burst: o.chip === 'burst' } : null,
         shake: o.shake && lim ? [2, 1] : null,
         readouts: Hud.readoutsFor(d, 85, 1.1, { rpm: 6200, cold: true }, o, X), mode: o.mode ? 'M' : null, opts: o,
+        boostBar: o.boostBar ? { v: 1.1, max: o.boostMax } : null,
     };
     const cv = new Canvas(Draw.IW, Draw.IH);
     Draw.drawHud(cv, f);

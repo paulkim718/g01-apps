@@ -36,8 +36,9 @@ The HUD output is by [@biscotit](https://github.com/biscotit).
 
 1. Settings → **Show on HUD (experimental)** → **Test pattern**. A full-scene pattern appears with
    the tach where it will sit, plus rulers and frames every 40 px. On a G21 only the inner
-   (yellow, 120 px) frame is visible: about x 120–680, y 120–360 of the 800×480 scene. BMW's
-   speed and limit sign sit along its bottom edge.
+   (yellow, 120 px) frame is visible: about x 120–680, y 120–360 of the 800×480 scene; on a G01
+   about 50 px more at the top (y 70–360), which Redline now assumes. BMW's speed and limit sign
+   sit along its bottom edge.
 2. Use **HUD position and size** → *Size* and *Position* to move the tach. The pattern follows as you go.
 3. Set **Show on HUD** to **On**.
 
@@ -91,6 +92,11 @@ Three layouts after BMW M's own head-up displays, in their colours (*Colours* do
   right and flash red at the shift. Squared digits for the scale, the gear and the first readout,
   which sits under a line beneath the gear (where the car shows the speed); the others are listed on
   the right.
+  **Boost bar** (on by default, *Boost bar over the shift lights*): a second row of the lights' slanted
+  bars just above them, 16 of them, lighting left to right with the boost: warm white, yellow from 85 %,
+  the last one red. Full at *Boost bar full at* (Units; 17.6 psi by default). The unlit bars show as faint
+  outlines. BOOST stays in the list. To make room the picture sent to the HUD is a little bigger and
+  higher while the bar is on, with the Ramp drawn smaller in it, so the Ramp keeps its size and place.
 - **Dial** (after the E60 M5): a ¾ dial round the gear: yellow-green, then an orange advance
   warning field (the last 1000 rpm before the redline), then red. The gear and readouts are in the
   dial's orange; the first readout bottom right (where the car shows the speed).

@@ -249,6 +249,8 @@ const RP = { x0: 38, y0: 72, kx: 90, ky: 22, x1: 372, rt: 4.4, ft: 9, kr: 44 };
 const RC = { line: '#f4f1e6', fill: '#f4f1e6', yellow: '#ffd84a', red: '#ff4636', text: '#f4f1e6' };
 // the lights over the flat part: 8 bars (the last twice as wide), leaning right by slant
 const RL = { x0: 121, x1: 372, y0: 3.5, y1: 18.5, gap: 3, slant: 10, n: 8 };
+// the list on the right (readouts 2-4): this wide, its right edge on the rail's end
+const RAMP_LIST_W = 132;
 /** The rail's path (points, their normals pointing under it, the length to each), worked out once. */
 const RPATH = (() => {
     const P0 = [RP.x0, RP.y0], K = [RP.kx, RP.ky], E = [RP.x1, RP.ky];
@@ -661,7 +663,8 @@ function drawRamp(cv, f, layer, h) {
     const gx = 113, foot = RP.y0 + 18 + dn, gy = foot - 27, ln = foot + 5, items = (f.readouts || []).filter((it) => !it.bar);
     if (f.chip) ring(cv, gx, gy + 16, 20, 50, f.chip, h.P);
     // readouts 2-4: a list on the right, label left and value right
-    [1, 2, 3].forEach((i, k) => { if (items[i]) small(cv, 262, 68 + dn + k * 21, items[i], h.P, o, RC.text, 'row', 132); });
+    // (its right edge on the rail's end, the tach's right border: 132 px wide, from 240)
+    [1, 2, 3].forEach((i, k) => { if (items[i]) small(cv, RP.x1 - 1 - RAMP_LIST_W, 68 + dn + k * 21, items[i], h.P, o, RC.text, 'row', RAMP_LIST_W); });
     const gearC = cue.limiter && f.blink ? RC.red : RC.text;
     if (o.gear) {
         if (sq) sqText(cv, h.gearText(d), gx, gy, 27, gearC, 'center');
@@ -678,7 +681,7 @@ function drawRamp(cv, f, layer, h) {
             const vc = toneCol(it, h.P, RC.text);
             if (sq) sqText(cv, it.value, gx - 8, ln + 6, 19, vc, 'center');
             else cv.text(it.value, gx - 8, ln + 25, 22, vc, { align: 'center', font: o.valFont || 'bold' });
-            fitLabel(cv, it.label.toLowerCase(), gx + 37, ln + 4, labelOf(o, RC.text).s, RC.text, 262 - gx - 40, { spacing: 0 });
+            fitLabel(cv, it.label.toLowerCase(), gx + 37, ln + 4, labelOf(o, RC.text).s, RC.text, RP.x1 - RAMP_LIST_W - 8 - (gx + 37), { spacing: 0 });
         }
     }
 }

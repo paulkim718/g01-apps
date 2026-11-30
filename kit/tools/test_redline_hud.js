@@ -352,6 +352,21 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const f18 = fill(psi(18)); ok(Math.abs((f18['#ff4636'] || 0) - total) < 0.5, 'boost bar: 17.6 psi and over all red');
 }
 
+/* ---------- Ramp's list: its right edge on the rail's end; the labels drawn 1:1 from the bold atlas ---------- */
+{
+    const fs2 = require('fs'), defs = {};
+    JSON.parse(fs2.readFileSync(path.join(APP, 'app.json'), 'utf8')).settings.forEach((s) => { if (s.key) defs[s.key] = s.default; });
+    Object.assign(defs, { hudStyle: 'ramp', hudTempsMode: 'always' });
+    const o = Hud.optsFrom({ get: (k) => defs[k] }), f = Hud.demoFrame(900, o, {}, 0, 900);
+    f.chip = null; f.readouts = Hud.readoutsFor({ rpm: 6300, oil: 95, coolant: 90 }, 88, 1.1, { rpm: 6400, cold: false }, o, {});
+    const right = (c, y0, y1) => { let m = -1; for (let y = y0; y < y1; y++) for (let x = 0; x < Draw.IW; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) m = Math.max(m, x); return m; };
+    const c = new Canvas(Draw.IW, Draw.IH); Draw.drawLayer(c, f, 'bg'); Draw.drawLayer(c, f, 'fg');
+    const rail = right(c, 20, 34), list = right(c, 55, 130);
+    ok(f.readouts.length === 4 && list === rail, 'ramp: the list\'s right edge on the rail\'s end (' + list + ' / ' + rail + ')');
+    const fonts = require(path.join(ROOT, 'kit', 'runtime', 'fonts'));
+    ok([13, 16, 19].every((sz) => fonts.get('bold', sz, 'OIL').size === sz), 'labels (13, 16) and list values (19): baked at their size, drawn 1:1');
+}
+
 /* ---------- the HUD looks page has every HUD setting (Settings shows them only with "All HUD options here") ---------- */
 {
     const main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');

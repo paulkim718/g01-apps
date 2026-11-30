@@ -12,6 +12,9 @@ Needs Pillow (custom-apps/.venv). Free fonts only: the Ubuntu font family, and B
   python3 bake_fonts.py              every family
   python3 bake_fonts.py gear_barlow  only the families named
   FONTDIR=/path/to/ttfs python3 ...  where the .ttf files are (default: the Ubuntu fonts' folder)
+  (Ubuntu[wdth,wght].ttf: Google Fonts' ufl/ubuntusans/UbuntuSans[wdth,wght].ttf under that name gives the same
+  glyphs at 24 px bold; its other sizes differ by a pixel in a few glyphs, so bold's 24-64 were kept as they were
+  baked and only 13 / 16 / 19 added from it, 2026-11-30)
 """
 import base64, json, os, sys, zlib
 from PIL import Image, ImageDraw, ImageFont
@@ -27,7 +30,9 @@ GEAR = '0123456789NRPDSM-'
 FAMILIES = {
     # family: (file, variation(wdth,wght) or None, [(size, charset)])
     'label': ('Ubuntu[wdth,wght].ttf', (85, 400), [(18, TEXT), (24, TEXT), (32, TEXT), (44, TEXT)]),
-    'bold':  ('Ubuntu[wdth,wght].ttf', (85, 700), [(24, TEXT), (32, TEXT), (44, TEXT), (64, TEXT)]),
+    # 13 / 16 / 19: the HUD's readout labels (normal, clearer) and Ramp's list values, drawn 1:1 (shrunk from 24 they
+    # came out soft on the glass)
+    'bold':  ('Ubuntu[wdth,wght].ttf', (85, 700), [(13, TEXT), (16, TEXT), (19, TEXT), (24, TEXT), (32, TEXT), (44, TEXT), (64, TEXT)]),
     'num':   ('Ubuntu[wdth,wght].ttf', (75, 500), [(40, TEXT), (64, DIGITS), (96, DIGITS), (150, DIGITS)]),
     'light': ('Ubuntu[wdth,wght].ttf', (85, 300), [(32, TEXT), (64, TEXT), (110, DIGITS)]),
     'gear':  ('Ubuntu[wdth,wght].ttf', (75, 700), [(200, GEAR), (300, GEAR)]),

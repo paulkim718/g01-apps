@@ -169,6 +169,8 @@ function placeOf(settings) {
  * size: they don't scale with the tach.
  */
 const NAV_RIGHT = 672, NAV_BOTTOM = 356, NAV_GAP = 4, NAV_SLACK = 20;
+// the directions' place under (or above) the tach: this many px right of its centre
+const NAV_SHIFT = 60;
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
@@ -200,7 +202,7 @@ function useScene(targets) {
 }
 const overlapOf = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /**
- * Where the directions go: centred on the tach's x, just under it (placeOf's rectangle holds the rev bar, gear,
+ * Where the directions go: just under the tach, NAV_SHIFT px right of its centre (placeOf's rectangle holds the rev bar, gear,
  * readouts, grade and arrows), so they follow the tach's Size / Position; "hudNavX" / "hudNavY" move them from
  * there. BMW's speed at the bottom left is not avoided: move the whole HUD right (Position) to clear it.
  * When there's no room under the tach on the glass (a big or low tach, iDrive 8's small HUD), the first place
@@ -215,10 +217,10 @@ function navPlaceOf(settings) {
     // purpose: left there, rather than jumping elsewhere)
     // (the spots kept NAV_GAP in from the scene's edges; whether they're on the glass is checked below)
     const spot = (x, y) => at(clamp(x, NAV_GAP, SCENE.w - w - NAV_GAP), clamp(y, NAV_GAP, SCENE.h - h - NAV_GAP));
-    const cx = t.x + (t.w - w) / 2;
+    const cx = t.x + (t.w - w) / 2 + NAV_SHIFT;
     const corner = spot(SCENE.navRight - w, SCENE.navBottom - h);
-    const tries = [spot(cx, t.y + t.h + NAV_GAP),           // centred under the tach
-        spot(cx, t.y - h - NAV_GAP),                        // centred above it
+    const tries = [spot(cx, t.y + t.h + NAV_GAP),           // under the tach
+        spot(cx, t.y - h - NAV_GAP),                        // above it
         corner,
         spot(t.x + t.w + NAV_GAP, corner.y),                // right of it
         spot(t.x - w - NAV_GAP, corner.y)];                 // left of it

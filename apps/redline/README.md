@@ -315,10 +315,9 @@ At most four readouts fit the row; past that the last one gives way.
 ### Directions (experimental)
 
 With Redline on the HUD, the KOMBI hides BMW's own direction card behind it (2026-11-09 drive). So while a
-route runs, Redline draws the next turn itself: a small picture (200x76) centred just under the tach, with the
-arrow and text centred in it. It follows the tach's *Size* and *Position*. At the default place its left end
-reaches into BMW's limit sign and speed at the bottom left: move the whole HUD right with *Position* to clear
-them. It never covers the tach (rev bar, gear, readouts, grade, downshift arrows): when there's no room under it
+route runs, Redline draws the next turn itself: a small picture (200x76) just under the tach, 60 px right of its
+centre, with the arrow and text centred in it. It follows the tach's *Size* and *Position*. BMW's limit sign
+and speed at the bottom left aren't avoided: move the whole HUD right with *Position* if they meet. It never covers the tach (rev bar, gear, readouts, grade, downshift arrows): when there's no room under it
 on the glass, the directions go above it, then to the glass's bottom right corner or beside the tach. Checked
 for every size and position the settings allow.
 

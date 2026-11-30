@@ -350,7 +350,7 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     // centred under the tach (BMW's speed at the bottom left isn't avoided: the whole HUD is moved right for that)
     const mid = (r) => r.x + r.w / 2;
     ok(nl.iw === N.NW && nl.ih === N.NH && nl.w === 200 && nl.h === 76 && nl.target === 'hud' && nl.y === tach.y + tach.h + 4, 'the directions just under the tach (' + [nl.x, nl.y, nl.w, nl.h].join(',') + ')');
-    ok(Math.abs(mid(nl) - mid(tach)) <= 1, 'centred on the tach (' + mid(nl) + ' / ' + mid(tach) + ')');
+    ok(Math.abs(mid(nl) - mid(tach) - 60) <= 1, '60 px right of the tach\'s centre (' + mid(nl) + ' / ' + mid(tach) + ')');
     const navFrames = () => cr.frames.filter((f) => f.ref === imgs[1]);
     ok(navFrames().length === 1 && !navFrames()[0].rects, 'sent whole once');
     await sleep(150);
@@ -362,7 +362,7 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     // they follow the tach's size and place, and their own settings move them from there
     settings.set('hudSize', 80); settings.set('hudX', 60); await sleep(100);
     const nl2 = cr.layers[imgs[1]], t2 = cr.layers[imgs[0]];
-    ok(nl2 && nl2.w === 200 && Math.abs(mid(nl2) - mid(t2)) <= 1 && nl2.y === t2.y + t2.h + 4, 'the tach at 80 % and moved right: the directions follow, centred under it (' + [nl2.x, nl2.y].join(',') + ')');
+    ok(nl2 && nl2.w === 200 && Math.abs(mid(nl2) - mid(t2) - 60) <= 1 && nl2.y === t2.y + t2.h + 4, 'the tach at 80 % and moved right: the directions follow, 60 px right of its centre (' + [nl2.x, nl2.y].join(',') + ')');
     const x0 = nl2.x, y0 = nl2.y;
     settings.set('hudNavY', 10); settings.set('hudNavX', -40); await sleep(100);
     ok(cr.layers[imgs[1]].y === y0 + 10 && cr.layers[imgs[1]].x === x0 - 40, 'Directions left / right and up / down move them from there');

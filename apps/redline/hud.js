@@ -164,11 +164,11 @@ function placeOf(settings) {
 }
 
 /*
- * Where the directions go: the bottom right corner of the glass (the test pattern's 120 px frame, x 120..680,
- * y 120..360, seen whole on a G21), right of BMW's limit sign and speed at the bottom left; "hudNavX" / "hudNavY"
- * move them (px). Their own size: they don't scale or move with the tach.
+ * The directions' fallback corner: the bottom right of the glass (the test pattern's 120 px frame, x 120..680,
+ * y 120..360, seen whole on a G21), used when there's no room under or above the tach (navPlaceOf). Their own
+ * size: they don't scale with the tach.
  */
-const NAV_RIGHT = 672, NAV_BOTTOM = 356, NAV_GAP = 4;
+const NAV_RIGHT = 672, NAV_BOTTOM = 356, NAV_GAP = 4, NAV_SLACK = 20;
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
@@ -200,28 +200,34 @@ function useScene(targets) {
 }
 const overlapOf = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /**
- * Where the directions go: the glass's bottom right corner ("hudNavX" / "hudNavY" move it), but never over or
- * under the tach (its rev bar, gear, readouts, grade and arrows are all inside placeOf's rectangle) or BMW's speed.
- * When the tach's Size / Position reach the corner, the next place that's clear is taken: under the tach, right
- * of it, left of it, above it; on the glass first. With nowhere clear, the place that covers least.
+ * Where the directions go: centred on the tach's x, just under it (placeOf's rectangle holds the rev bar, gear,
+ * readouts, grade and arrows), so they follow the tach's Size / Position; "hudNavX" / "hudNavY" move them from
+ * there. BMW's speed at the bottom left is not avoided: move the whole HUD right (Position) to clear it.
+ * When there's no room under the tach on the glass (a big or low tach, iDrive 8's small HUD), the first place
+ * that's clear of it and on the glass: above it, then the glass's bottom right corner, right of the tach, left of
+ * it; then one only clear of it; with nowhere clear, the place that covers least of it.
  */
 function navPlaceOf(settings) {
     const w = HudNav.NW, h = HudNav.NH, t = placeOf(settings);
-    const dx = clamp(Number(settings.get('hudNavX')) || 0, -400, 100), dy = clamp(Number(settings.get('hudNavY')) || 0, -200, 100);
+    const dx = clamp(Number(settings.get('hudNavX')) || 0, -400, 400), dy = clamp(Number(settings.get('hudNavY')) || 0, -200, 100);
     const at = (x, y) => ({ x: clamp(Math.round(x), 0, SCENE.w - w), y: clamp(Math.round(y), 0, SCENE.h - h), w: w, h: h });
-    const corner = at(SCENE.navRight - w + dx, SCENE.navBottom - h + dy);
-    const tries = [corner,
-        at(corner.x, t.y + t.h + NAV_GAP),                  // under the tach
-        at(t.x + t.w + NAV_GAP, corner.y),                  // right of it
-        at(t.x - w - NAV_GAP, corner.y),                    // left of it
-        at(corner.x, t.y - h - NAV_GAP)];                   // above it
-    // covering anything weighs far more than reaching past the glass's edge (px outside it, summed per side)
+    // the spot is picked without the user's offsets, which then move it from there (moved into the tach on
+    // purpose: left there, rather than jumping elsewhere)
+    // (the spots kept NAV_GAP in from the scene's edges; whether they're on the glass is checked below)
+    const spot = (x, y) => at(clamp(x, NAV_GAP, SCENE.w - w - NAV_GAP), clamp(y, NAV_GAP, SCENE.h - h - NAV_GAP));
+    const cx = t.x + (t.w - w) / 2;
+    const corner = spot(SCENE.navRight - w, SCENE.navBottom - h);
+    const tries = [spot(cx, t.y + t.h + NAV_GAP),           // centred under the tach
+        spot(cx, t.y - h - NAV_GAP),                        // centred above it
+        corner,
+        spot(t.x + t.w + NAV_GAP, corner.y),                // right of it
+        spot(t.x - w - NAV_GAP, corner.y)];                 // left of it
+    // clear of the tach and on the glass (within NAV_SLACK px of its edges) first, then just clear of the tach
     const G = SCENE.glass;
-    const outside = (r) => Math.max(G.x - r.x, 0) + Math.max(r.x + r.w - G.x - G.w, 0) + Math.max(G.y - r.y, 0) + Math.max(r.y + r.h - G.y - G.h, 0);
-    const cost = (r) => (overlapOf(r, t) + overlapOf(r, SCENE.speed)) * 1000 + outside(r);
-    let best = tries[0];
-    tries.forEach((r) => { if (cost(r) < cost(best)) best = r; });
-    return best;
+    const onGlass = (r) => r.x >= G.x - NAV_SLACK && r.y >= G.y - NAV_SLACK && r.x + r.w <= G.x + G.w + NAV_SLACK && r.y + r.h <= G.y + G.h + NAV_SLACK;
+    let best = tries.find((r) => overlapOf(r, t) === 0 && onGlass(r)) || tries.find((r) => overlapOf(r, t) === 0);
+    if (!best) { best = tries[0]; tries.forEach((r) => { if (overlapOf(r, t) < overlapOf(best, t)) best = r; }); }
+    return at(best.x + dx, best.y + dy);
 }
 /** "hudNav": off / route (while a route runs, the default) / near (under 1 km, and lanes). */
 function navModeOf(settings) { const m = settings.get('hudNav'); return m === 'off' || m === 'near' ? m : 'route'; }
@@ -795,7 +801,7 @@ function start(ctx, src) {
         const key = m ? HudNav.navKey(m, no) : HudTyres.widgetKey(tv.ty, tv.w, no.palette);
         if (!navFirst && key === navLast) return;
         navLast = key;
-        if (m) HudNav.drawNav(navCur, m, no); else HudTyres.drawWidget(navCur, tv.ty, tv.w, no.palette);
+        if (m) HudNav.drawNav(navCur, m, Object.assign({ align: 'center' }, no)); else HudTyres.drawWidget(navCur, tv.ty, tv.w, no.palette);
         if (navFirst) { if (cr.pixels(navLayer, null, asBuffer(navCur.d))) navFirst = false; }
         else {
             // one box (changedBoxes' bands are the tach's)
@@ -882,7 +888,7 @@ function start(ctx, src) {
             cv.strokeRoundRect(nr.x, nr.y, nr.w, nr.h, 6, 1, withAlpha(CYAN, 0.6));
             if (nr.w === HudNav.NW) {
                 const t = new Canvas(HudNav.NW, HudNav.NH);
-                if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour' }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
+                if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: 'center' }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
                 cv.blit(t, nr.x, nr.y);
             }
         }

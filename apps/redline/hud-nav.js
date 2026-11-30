@@ -3,15 +3,15 @@
  * Part of Redline's experimental features; README.md in this folder has the whole picture.
  *
  * Drawing Redline's own directions on the HUD: the next turn's arrow, its
- * distance, the street and the lanes, as a picture (a 200x76 image layer in the bottom right corner of the glass,
- * clear of BMW's speed and limit sign at the bottom left; hud.js places and sends it). Not the GPU: since 1.16.1 the
+ * distance, the street and the lanes, as a picture (a 200x76 image layer centred under the tach;
+ * hud.js places and sends it, and asks for it centred). Not the GPU: since 1.16.1 the
  * GPU draws the Arc only (shaders restarted the cluster).
  * The object drawn is nav.js's: { kind, dir, exit, exitAngle, side, dist, unit, road, lanes }.
  *
  *   [arrow] 450 m             [arrow] 700 m
  *           Example Street            ▏↑▏↑▏↱▏    (lanes, when there are some, in the street's place)
  *
- * Everything is right-aligned, so it hugs the corner. Arrows in the HUD colours' text colour (white), thick:
+ * Centred in its box when hud.js asks (align 'center'), else right-aligned. Arrows in the HUD colours' text colour (white), thick:
  * drawn right-handed and mirrored for the left. Straight, slight / normal / hard turns, U-turns, keep / fork / exit
  * (the road it leaves dim), motorway entry (the motorway dim), lane change, roundabout (the ring dim, the way round
  * and the exit bright, its number inside), destination flag, and a dot for anything else ("follow the route").
@@ -474,8 +474,8 @@ function gapText(gap, unit, uk) {
 
 /**
  * The directions picture: cv a NW x NH Canvas (cleared here). m: nav.js's object (null: left empty).
- * opts: { palette } (hud-draw's names; arrows and text in its text colour, roads not taken dim).
- * Right-aligned: [arrow] then the distance over the street, or over the lanes when there are some.
+ * opts: { palette (hud-draw's names; arrows and text in its text colour, roads not taken dim), align ('right',
+ * the default, or 'center') }. Right-aligned or centred: [arrow] then the distance over the street, or over the lanes when there are some.
  * Returns where it drew: { x (the arrow's box), lanes: { x, w (a cell) } | null }, or null.
  */
 function drawNav(cv, m, opts) {
@@ -501,7 +501,9 @@ function drawNav(cv, m, opts) {
     const roadW = roadLines.reduce((a, l) => Math.max(a, cv.textWidth(l, roadSize, ROPTS)), 0);
     // at least TEXT_MIN wide, so the arrow stays put while the distance counts down (800 m, 50 m, 1.2 km)
     const tw = Math.min(textMax, Math.max(distW + (th && nL ? 4 + THEN_A : 0), roadW, nL * lw, thW, dist ? TEXT_MIN : 0));
-    let x = Math.round(NW - 2 - tw - (tw ? GAP : 0) - AW);
+    // right-aligned (hugging a corner), or centred (opts.align 'center': the box centred under the tach)
+    const used = tw + (tw ? GAP : 0) + AW;
+    let x = Math.round(opts && opts.align === 'center' ? (NW - used) / 2 : NW - 2 - used);
     const out = { x: x, lanes: null };
     drawArrow(cv, m, x + AW / 2, NH / 2, 0.85, col, dim);
     x += AW + GAP;

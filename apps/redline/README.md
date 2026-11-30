@@ -315,11 +315,12 @@ At most four readouts fit the row; past that the last one gives way.
 ### Directions (experimental)
 
 With Redline on the HUD, the KOMBI hides BMW's own direction card behind it (2026-11-09 drive). So while a
-route runs, Redline draws the next turn itself: a small picture (200x76) in the bottom right corner of the glass,
-right of BMW's limit sign and speed, which sit at the bottom left. It never covers the tach (rev bar, gear,
-readouts, grade, downshift arrows) or BMW's speed: when the tach's *Size* or *Position* reaches the corner, the
-directions move to the nearest clear place (under, beside or above the tach), the one reaching least past the
-glass's edge. Checked for every size and position the settings allow.
+route runs, Redline draws the next turn itself: a small picture (200x76) centred just under the tach, with the
+arrow and text centred in it. It follows the tach's *Size* and *Position*. At the default place its left end
+reaches into BMW's limit sign and speed at the bottom left: move the whole HUD right with *Position* to clear
+them. It never covers the tach (rev bar, gear, readouts, grade, downshift arrows): when there's no room under it
+on the glass, the directions go above it, then to the glass's bottom right corner or beside the tach. Checked
+for every size and position the settings allow.
 
 ```
 [ tach ...................................... ]
@@ -390,7 +391,7 @@ glass's edge. Checked for every size and position the settings allow.
   units). With lanes on the second line, the small arrow sits after the distance.
 - **Settings:** *Directions on the HUD*: **While a route runs** (default) / **Near turns** (under 1 km, and
   whenever there are lanes) / **Off** (as before 2.0: Redline keeps the HUD, BMW's card stays hidden).
-  Under *Advanced*: *Directions left / right* and *up / down* (px from the corner). The test pattern shows a sample
+  Under *Advanced*: *Directions left / right* and *up / down* (px from their place under the tach). The test pattern shows a sample
   turn where they go.
 - A picture, like the rest of the HUD since 1.16.7 (no GPU drawing). It is redrawn only when what it shows
   changes (the distance counting down), and only the changed part is sent.

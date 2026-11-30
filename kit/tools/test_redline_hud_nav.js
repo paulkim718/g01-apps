@@ -294,6 +294,16 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     ok(cellOf(lane([], [], false, 'ELLIPSIS')).any.n > 6 && cellOf(lane([], [], false, 'ELLIPSIS')).bright.n === 0, 'more lanes than shown: dim dots');
 }
 
+// ---- centred in the box (align 'center', as hud.js asks): the arrow + text block (the text at least TEXT_MIN wide,
+// so the arrow stays put while the distance counts down) in the middle; right-aligned by default ----
+{
+    const boxX = (m, align) => N.drawNav(new Canvas(N.NW, N.NH), m, { palette: 'colour', align: align }).x;
+    [{ kind: 'turn', dir: 'LEFT', dist: '450', unit: 'm', road: 'Example Street' }, { kind: 'turn', dir: 'RIGHT', dist: '50', unit: 'm', road: '' }, C.SAMPLES.lanes].forEach((m, i) => {
+        const r = boxX(m), c = boxX(m, 'center');
+        ok(Math.abs(c - (r + 2) / 2) <= 1, 'centred ' + i + ': the block at ' + c + ' (right-aligned at ' + r + ')');
+    });
+}
+
 // ---- the layer in hud.js -------------------------------------------------------------------------------------------
 // ---- iDrive 8's HUD (cluster-render's hello: hud:353x203, all of it shown): the tach and directions inside it ----
 {
@@ -337,9 +347,10 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     const imgs = cr.images();
     ok(imgs.length === 2, 'a turn: a second image layer (' + imgs.length + ')');
     const tach = cr.layers[imgs[0]], nl = cr.layers[imgs[1]] || {};
-    // the glass's bottom right corner (x 120..680, y 120..360 seen), clear of the tach and of BMW's speed at the bottom left
-    ok(nl.iw === N.NW && nl.ih === N.NH && nl.w === 200 && nl.h === 76 && nl.target === 'hud' && nl.x + nl.w === 672 && nl.y + nl.h === 356, 'the directions in the bottom right corner (' + [nl.x, nl.y, nl.w, nl.h].join(',') + ')');
-    ok(nl.y >= tach.y + tach.h && nl.x >= 400, 'below the tach, in the right half');
+    // centred under the tach (BMW's speed at the bottom left isn't avoided: the whole HUD is moved right for that)
+    const mid = (r) => r.x + r.w / 2;
+    ok(nl.iw === N.NW && nl.ih === N.NH && nl.w === 200 && nl.h === 76 && nl.target === 'hud' && nl.y === tach.y + tach.h + 4, 'the directions just under the tach (' + [nl.x, nl.y, nl.w, nl.h].join(',') + ')');
+    ok(Math.abs(mid(nl) - mid(tach)) <= 1, 'centred on the tach (' + mid(nl) + ' / ' + mid(tach) + ')');
     const navFrames = () => cr.frames.filter((f) => f.ref === imgs[1]);
     ok(navFrames().length === 1 && !navFrames()[0].rects, 'sent whole once');
     await sleep(150);
@@ -348,25 +359,26 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     await sleep(120);
     ok(navFrames().length === 2 && navFrames()[1].rects && navFrames()[1].rects.length >= 1, 'nearer: only what changed is sent');
 
-    // their own place: the tach's size and place don't move them, their own settings do
-    settings.set('hudSize', 80); settings.set('hudX', -40); await sleep(100);
-    const nl2 = cr.layers[imgs[1]];
-    ok(nl2 && nl2.w === 200 && nl2.x === 472 && nl2.y === 280, 'the tach at 80 % and moved: the directions stay');
-    settings.set('hudNavY', -20); settings.set('hudNavX', -40); await sleep(100);
-    ok(cr.layers[imgs[1]].y === 260 && cr.layers[imgs[1]].x === 432, 'Directions left / right and up / down move them');
+    // they follow the tach's size and place, and their own settings move them from there
+    settings.set('hudSize', 80); settings.set('hudX', 60); await sleep(100);
+    const nl2 = cr.layers[imgs[1]], t2 = cr.layers[imgs[0]];
+    ok(nl2 && nl2.w === 200 && Math.abs(mid(nl2) - mid(t2)) <= 1 && nl2.y === t2.y + t2.h + 4, 'the tach at 80 % and moved right: the directions follow, centred under it (' + [nl2.x, nl2.y].join(',') + ')');
+    const x0 = nl2.x, y0 = nl2.y;
+    settings.set('hudNavY', 10); settings.set('hudNavX', -40); await sleep(100);
+    ok(cr.layers[imgs[1]].y === y0 + 10 && cr.layers[imgs[1]].x === x0 - 40, 'Directions left / right and up / down move them from there');
     settings.set('hudSize', 100); settings.set('hudX', 0); settings.set('hudNavY', 0); settings.set('hudNavX', 0); await sleep(100);
 
-    // never over or under the tach (rev bar, gear, readouts, grade, arrows: all in its picture) or BMW's speed
+    // never over or under the tach (rev bar, gear, readouts, grade, arrows: all in its picture)
     const ov = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
     settings.set('hudSize', 130); settings.set('hudY', 40); settings.set('hudX', 60); await sleep(120);
     const T = cr.layers[cr.images()[0]], NL = cr.layers[cr.images()[1]];
-    ok(NL && ov(T, NL) === 0 && ov(NL, Hud.BMW_SPEED) === 0, 'a big, low tach reaching the corner: the directions move clear of it (' + [NL && NL.x, NL && NL.y].join(',') + ')');
+    ok(NL && ov(T, NL) === 0, 'a big, low tach: the directions move clear of it (' + [NL && NL.x, NL && NL.y].join(',') + ')');
     settings.set('hudSize', 100); settings.set('hudY', 0); settings.set('hudX', 0); await sleep(100);
     let clash = 0, n = 0, farOut = 0;
     [70, 80, 90, 100, 110, 120, 130].forEach((sz) => { for (let x = -120; x <= 120; x += 20) for (let y = -40; y <= 60; y += 10) {
         const vv = { hudSize: sz, hudX: x, hudY: y }, st = { get: (k) => vv[k] }, t = Hud.placeOf(st), r = Hud.navPlaceOf(st), G = Hud.GLASS;
         n++;
-        if (ov(r, t) || ov(r, Hud.BMW_SPEED)) clash++;
+        if (ov(r, t)) clash++;
         if (sz <= 100 && Math.max(G.x - r.x, 0) + Math.max(r.x + r.w - G.x - G.w, 0) + Math.max(G.y - r.y, 0) + Math.max(r.y + r.h - G.y - G.h, 0) > 20) farOut++;
     } });
     ok(clash === 0, 'every tach size and position the settings allow (' + n + '): the directions cover nothing (' + clash + ' clash)');

@@ -101,6 +101,16 @@ ok(r.length === Hud.MAX_READOUTS, 'at most ' + Hud.MAX_READOUTS + ' readouts: ' 
 ok(r.some((it) => it.label === 'OIL' && it.tone === 'cold'), 'a cold oil temperature keeps its place');
 ok(r.some((it) => it.label === 'LIMIT'), 'the cold limit keeps its place');
 ok(!r.some((it) => it.label === 'WATER'), 'water at operating temperature is hidden (smart temps)');
+// boost switched on but no reading yet (engine off, engine unit not answered): it keeps its place, "--"
+{
+    const bOnly = Object.assign({}, o, { boostUnit: 'bar', rpm: false, torque: false, power: false, throttle: false, g: false, oil: false, coolant: false, gearbox: false, outside: false, limit: false });
+    const rb = Hud.readoutsFor({ rpm: 800 }, null, null, null, bOnly, {});
+    ok(rb.length === 1 && rb[0].label === 'BOOST' && rb[0].value === '--', 'boost with no reading: BOOST --');
+    const rp = Hud.readoutsFor({ rpm: 800 }, null, null, null, Object.assign({}, bOnly, { boostUnit: 'psi' }), {});
+    ok(rp.length === 1 && rp[0].label === 'BOOST PSI' && rp[0].value === '--', 'in psi too: BOOST PSI --');
+    ok(Hud.readoutsFor({ rpm: 800 }, null, 0.84, null, bOnly, {})[0].value === '0.8', 'with a reading: the number');
+    ok(Hud.readoutsFor({ rpm: 800 }, null, null, null, Object.assign({}, bOnly, { boost: false }), {}).length === 0, 'switched off: not in the row');
+}
 r = Hud.readoutsFor({ rpm: 5500 }, null, null, null, Object.assign({}, o, { rpm: false, boost: false, oil: false, coolant: false, gearbox: false, outside: false, throttle: false, g: false, powerUnit: 'kw', torqueUnit: 'nm' }), { torque: 400 });
 ok(JSON.stringify(r) === JSON.stringify([{ label: 'TORQUE', value: '400', tone: 'text' }, { label: 'KW', value: '230', tone: 'text' }]), 'torque Nm and power kW: ' + JSON.stringify(r));
 // kgm: 420 Nm = 42.8 kgm, rounded to 1 (not to 5 as Nm and lb-ft); lb-ft: 420 Nm = 309.8, to 5

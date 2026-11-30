@@ -506,7 +506,9 @@ function readoutsFor(d, gb, boost, sp, o, x) {
     if (o.rpm && o.style !== 'digital' && o.style !== 'vfd' && isNum(d.rpm)) items.push(rpmItem(d.rpm, o.rpmFormat));
     if (o.boost) {
         const b = boost, u = BOOST_UNITS[o.boostUnit] || BOOST_UNITS.bar;
-        if (isNum(b)) items.push({ label: u[2], value: (Math.max(0, b) * u[0]).toFixed(u[1]), tone: 'text' });
+        // always in the row while switched on, so it keeps its place: "--" until a reading comes (the engine unit is
+        // asked only while the engine runs; the sport display's only counts once it has moved)
+        items.push({ label: u[2], value: isNum(b) ? (Math.max(0, b) * u[0]).toFixed(u[1]) : '--', tone: 'text' });
     }
     if (o.torque && isNum(x.torque)) {
         const u = TORQUE_UNITS[o.torqueUnit] || TORQUE_UNITS.nm;
@@ -941,7 +943,7 @@ function start(ctx, src) {
     let demoStart = 0, demoUntil = 0;
 
     /*
-     * The readouts row, left to right: rpm, boost (once the car has sent a moving value), torque,
+     * The readouts row, left to right: rpm, boost ("--" until it has a reading), torque,
      * power, throttle, g, the cold-engine shift limit (while the cold guard holds the shift point
      * down), then oil, water, gearbox and outside (readoutsFor).
      * Temperatures "smart": only one that is cold, warming (oil under "Oil warm at") or hot. Four at most.

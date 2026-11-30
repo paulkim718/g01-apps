@@ -92,11 +92,11 @@ Three layouts after BMW M's own head-up displays, in their colours (*Colours* do
   right and flash red at the shift. Squared digits for the scale, the gear and the first readout,
   which sits under a line beneath the gear (where the car shows the speed); the others are listed on
   the right.
-  **Boost bar** (on by default, *Boost bar over the shift lights*): a second row of the lights' slanted
-  bars just above them, 16 of them, lighting left to right with the boost: warm white, yellow from 85 %,
-  the last one red. Full at *Boost bar full at* (Units; 17.6 psi by default). The unlit bars show as faint
-  outlines. BOOST stays in the list. To make room the picture sent to the HUD is a little bigger and
-  higher while the bar is on, with the Ramp drawn smaller in it, so the Ramp keeps its size and place.
+  **Boost bar** (on by default, *Boost bar over the shift lights*): the shift lights' 8 slanted bars again just
+  above them, each on its light's slanted edges, outlined as the unlit lights. The boost fills them left to right
+  as one run: warm white, yellow from 85 %, all red at full. Full at *Boost bar full at* (Units; 17.6 psi by
+  default). BOOST stays in the list. It is its own small layer just above the tach picture (there's no room in it),
+  scaled and moved with it.
 - **Dial** (after the E60 M5): a ¾ dial round the gear: yellow-green, then an orange advance
   warning field (the last 1000 rpm before the redline), then red. The gear and readouts are in the
   dial's orange; the first readout bottom right (where the car shows the speed).

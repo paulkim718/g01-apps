@@ -324,25 +324,32 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
 {
     const M = require(path.join(APP, 'hud-m'));
     const st = (o) => ({ get: (k) => o[k] });
-    const off = Hud.placeOf(st({ hudStyle: 'ramp', hudBoostBar: false })), on = Hud.placeOf(st({ hudStyle: 'ramp' }));
-    const B = Draw.RAMP_BB, kk = on.w / Draw.IW;
-    // the Ramp drawn at k in the bigger picture lands where it was: same size, same place (within a pixel)
-    ok(Math.abs(kk * B.k - off.w / Draw.IW) < 0.01 && Math.abs(on.x + B.ox * kk - off.x) <= 1 && Math.abs(on.y + B.oy * kk - off.y) <= 1,
-        'boost bar: the Ramp keeps its size and place (' + JSON.stringify(off) + ' / ' + JSON.stringify(on) + ')');
-    ok(on.y >= Hud.GLASS.y, 'boost bar: on the glass at the default place (picture from y ' + on.y + ')');
-    ok(JSON.stringify(Hud.placeOf(st({ hudStyle: 'standard' }))) === JSON.stringify(off), 'boost bar: other layouts not moved');
+    const BB = M.BOOST_BAR, RL = M.RL;
+    // each bar on its light's slanted edges continued: both lines through the same points
+    const onLine = (a, b, p) => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const lights = (() => { const unit = (RL.x1 - RL.x0 - RL.slant - (RL.n - 1) * RL.gap) / (RL.n + 1), out = []; let x = RL.x0;
+        for (let i = 0; i < RL.n; i++) { const w = i === RL.n - 1 ? 2 * unit : unit; out.push([[x, RL.y1], [x + w, RL.y1], [x + w + RL.slant, RL.y0], [x + RL.slant, RL.y0]]); x += w + RL.gap; } return out; })();
+    let worst = 0;
+    BB.bars.forEach((q, i) => { const L = lights[i]; worst = Math.max(worst, onLine(L[0], L[3], q[0]), onLine(L[0], L[3], q[3]), onLine(L[1], L[2], q[1]), onLine(L[1], L[2], q[2])); });
+    ok(BB.bars.length === RL.n && worst < 0.01, 'boost bar: each bar on its shift light\'s slanted edges (off by ' + worst.toFixed(4) + ' px)');
+    ok(Math.abs(BB.bars[0][0][1] - (RL.y0 - 3)) < 0.01 && Math.abs((BB.bars[0][0][1] - BB.bars[0][3][1]) - (RL.y1 - RL.y0)) < 0.01, 'boost bar: the lights\' height, 3 px over them');
+    // its own layer, the tach picture not stretched
+    const on = Hud.placeOf(st({ hudStyle: 'ramp' })), b = Hud.boostBarPlaceOf(on);
+    ok(JSON.stringify(on) === JSON.stringify(Hud.placeOf(st({ hudStyle: 'ramp', hudBoostBar: false }))) && on.w === Draw.IW && on.h === Draw.IH, 'boost bar: the tach picture not stretched or moved (' + JSON.stringify(on) + ')');
+    ok(b.w === BB.rect.w && b.h === BB.rect.h && b.y + b.h <= on.y + 3 && b.y >= Hud.GLASS.y, 'boost bar: 1:1 at 100 %, just above the tach, on the glass (' + JSON.stringify(b) + ')');
+    const sm = Hud.placeOf(st({ hudStyle: 'ramp', hudSize: 80, hudX: 60, hudY: 20 })), bs = Hud.boostBarPlaceOf(sm), k = sm.w / Draw.IW;
+    ok(Math.abs(bs.x - (sm.x + BB.rect.x * k)) <= 1 && Math.abs(bs.w - BB.rect.w * k) <= 1, 'boost bar: scaled and moved with the tach (' + JSON.stringify(bs) + ')');
     const o = Hud.optsFrom(st({ hudStyle: 'ramp' }));
-    ok(o.boostBar && Math.abs(o.boostMax - 17.6 / 14.5038) < 1e-6, 'boost bar: on with Ramp by default, full at 17.6 psi (' + o.boostMax + ' bar)');
+    ok(o.boostBar && Math.abs(o.boostMax - 17.6 / 14.5038) < 1e-6, 'boost bar: on with Ramp by default, full at 17.6 psi');
     ok(Hud.optsFrom(st({ hudStyle: 'ramp', hudBoostUnit: 'psi' })).boostMax === o.boostMax, 'boost bar: the same in psi (the unit is only the list\'s)');
     ok(!Hud.optsFrom(st({ hudStyle: 'arc' })).boostBar && !Hud.optsFrom(st({ hudStyle: 'ramp', hudBoostBar: false })).boostBar, 'boost bar: Ramp only, and switched off');
-    // how many bars light: drawn on a recorder that counts the quads
-    const lit = (v) => { let n = 0; const rec = new Proxy({}, { get: (t, k) => (k === 'quad' ? () => { n++; } : () => {}) }); const f = Hud.demoFrame(900, o, {}, 0, 900); f.boostBar = { v: v, max: o.boostMax };
-        const before = (() => { let m = 0; const r2 = new Proxy({}, { get: (t, k) => (k === 'quad' ? () => { m++; } : () => {}) }); f.boostBar = { v: 0, max: o.boostMax }; Draw.drawLayer(r2, f, 'fg'); return m; })();
-        f.boostBar = { v: v, max: o.boostMax }; Draw.drawLayer(rec, f, 'fg'); return n - before; };
-    const n = M.BOOST_BAR.n, psi = (p) => p / 14.5038;
-    ok(lit(psi(-5)) === 0 && lit(null) === 0, 'boost bar: vacuum or no reading lights none');
-    ok(lit(psi(8.8)) === n / 2, 'boost bar: 8.8 psi of 17.6 lights half (' + lit(psi(8.8)) + ' of ' + n + ')');
-    ok(lit(psi(17.6)) === n && lit(psi(25)) === n, 'boost bar: 17.6 psi and over lights all (' + lit(psi(17.6)) + ')');
+    // the fill: how much of the bars' run is lit, by colour
+    const fill = (v) => { const by = {}; const rec = { polyline: () => {}, quad: (q, c) => { by[c] = (by[c] || 0) + (q[1][0] - q[0][0]); } }; M.drawBoostBar(rec, { v: v, max: o.boostMax }); return by; };
+    const total = BB.bars.reduce((a, q) => a + q[1][0] - q[0][0], 0), sum = (by) => Object.keys(by).reduce((a, c) => a + by[c], 0), psi = (p) => p / 14.5038;
+    ok(sum(fill(psi(-5))) === 0 && sum(fill(null)) === 0, 'boost bar: vacuum or no reading fills nothing');
+    ok(Math.abs(sum(fill(psi(8.8))) - total / 2) < 0.5, 'boost bar: 8.8 psi of 17.6 fills half the run (' + sum(fill(psi(8.8))).toFixed(1) + ' of ' + total.toFixed(1) + ')');
+    const f16 = fill(psi(16)); ok(f16['#ffd84a'] > 0 && !f16['#ff4636'], 'boost bar: 16 psi has its top part yellow, no red');
+    const f18 = fill(psi(18)); ok(Math.abs((f18['#ff4636'] || 0) - total) < 0.5, 'boost bar: 17.6 psi and over all red');
 }
 
 /* ---------- the HUD looks page has every HUD setting (Settings shows them only with "All HUD options here") ---------- */

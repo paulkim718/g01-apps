@@ -57,7 +57,13 @@ const log = { info() {}, warn() {}, error() {} };
     ok(I.target === 'hud' && I.klass === 'overlay' && I.z === 0, 'the image: on the HUD, overlay');
     for (const st of ['standard', 'minimal', 'wings', 'digital', 'vfd', 'vector', 'tyres', 'ramp', 'dial', 'pill', 'arc']) {
         settings.set('hudStyle', st); rpm = 6400; await sleep(120);
-        ok(cr.of('image').length === 1 && cr.of('effect').length === 0, st + ': the picture, no shader');
+        // Ramp: the boost bar over its lights is a layer of its own, just above the tach (dropped again on the next layout)
+        const want = st === 'ramp' ? 2 : 1;
+        ok(cr.of('image').length === want && cr.of('effect').length === 0, st + ': the picture' + (want > 1 ? ' and the boost bar' : '') + ', no shader (' + cr.of('image').length + ' images)');
+        if (st === 'ramp') {
+            const ls = cr.of('image').map((r) => cr.layers[r]), t = ls.filter((l) => l.iw === 400)[0], b = ls.filter((l) => l.iw !== 400)[0];
+            ok(t && b && b.target === 'hud' && b.klass === 'overlay' && b.y + b.h <= t.y + 3 && b.y < t.y, 'ramp: the boost bar just above the tach (' + (b && [b.x, b.y, b.w, b.h].join(',')) + ')');
+        }
     }
     // the revs move the picture
     const before = cr.frames.length;

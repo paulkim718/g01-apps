@@ -548,30 +548,44 @@ const rBars = (() => {
     return out;
 })();
 /*
- * The boost bar over the shift lights (hud.js: f.boostBar = { v, max } in bar, setting "Boost bar over the shift
- * lights"): the lights' slanted bars, the same height, slant and gap, BB.n of them over the same x range, BB.gap px
- * above them (y < 0 here: hud-draw draws the Ramp smaller and lower while it's on, hud.js's placeOf makes the picture
- * that much bigger, so the Ramp keeps its size and place and the bar sits over it). A bar lights once the boost
- * passes its middle: cream, yellow from 85 % of max, the last one red; the unlit ones as faint outlines (static).
- * Vacuum (or no reading) lights none.
+ * The boost bar over Ramp's shift lights (hud.js: its own image layer, BOOST_BAR.rect in the tach picture's own
+ * coordinates, so it sits just above it and scales and moves with it): the lights' own 8 bars (the last twice as wide),
+ * moved up along their slant by their height and a gap, so each sits on its light's slanted edges continued. Their
+ * outlines as the lights' unlit ones (1 px, half bright); the boost fills them left to right as one run (a part bar
+ * filled as a slanted bar of its own): warm white, yellow from 85 % of max, all red at max and over. Vacuum or no
+ * reading fills nothing.
  */
-const BB = { n: 16, gap: 3 };
-const bbBars = (() => {
-    const h = RL.y1 - RL.y0, y1 = RL.y0 - BB.gap, y0 = y1 - h;
-    const unit = (RL.x1 - RL.x0 - RL.slant - (BB.n - 1) * RL.gap) / BB.n, out = [];
-    for (let i = 0; i < BB.n; i++) {
-        const x = RL.x0 + i * (unit + RL.gap);
-        out.push([[x, y1], [x + unit, y1], [x + unit + RL.slant, y0], [x + RL.slant, y0]]);
-    }
-    return out;
+const BB_GAP = 3;
+const BOOST_BAR = (() => {
+    const h = RL.y1 - RL.y0, up = h + BB_GAP, dx = RL.slant * up / h;
+    const bars = rBars.map((q) => q.map((p) => [p[0] + dx, p[1] - up]));
+    const xs = [].concat.apply([], bars.map((q) => q.map((p) => p[0]))), ys = [].concat.apply([], bars.map((q) => q.map((p) => p[1])));
+    const x = Math.floor(Math.min.apply(null, xs)) - 1, y = Math.floor(Math.min.apply(null, ys)) - 1;
+    const rect = { x: x, y: y, w: Math.ceil(Math.max.apply(null, xs)) + 1 - x, h: Math.ceil(Math.max.apply(null, ys)) + 1 - y };
+    return { bars: bars, rect: rect, dx: dx, up: up };
 })();
-function rampBoostBar(cv, bb, layer) {
-    const max = isNum(bb.max) && bb.max > 0 ? bb.max : 1.2;
-    if (layer !== 'fg') bbBars.forEach((q) => cv.polyline(q.concat([q[0]]), 1, withAlpha(RC.line, 0.35)));
-    if (layer === 'bg' || !isNum(bb.v) || bb.v <= 0) return;
-    bbBars.forEach((q, i) => {
-        if (bb.v < (i + 0.5) / BB.n * max) return;
-        cv.quad(q, i === BB.n - 1 ? RC.red : (i + 0.5) / BB.n >= 0.85 ? RC.yellow : RC.fill);
+function drawBoostBar(cv, bb) {
+    const R = BOOST_BAR.rect, bars = BOOST_BAR.bars.map((q) => q.map((p) => [p[0] - R.x, p[1] - R.y]));
+    bars.forEach((q) => cv.polyline(q.concat([q[0]]), 1, withAlpha(RC.line, 0.5)));
+    const max = bb && isNum(bb.max) && bb.max > 0 ? bb.max : 1.2;
+    if (!bb || !isNum(bb.v) || bb.v <= 0) return;
+    const p = clamp(bb.v / max, 0, 1), full = bb.v >= max;
+    // the bars' widths along their bottom edge, as one run
+    const ws = bars.map((q) => q[1][0] - q[0][0]), total = ws.reduce((a, w) => a + w, 0);
+    let at = 0;
+    bars.forEach((q, i) => {
+        const w = ws[i], a0 = at, a1 = at + w;
+        at = a1;
+        // the run from a to b (in bar widths from the left) inside this bar, coloured c
+        const part = (a, b, c) => {
+            const s0 = clamp(a - a0, 0, w), s1 = clamp(b - a0, 0, w);
+            if (s1 - s0 < 0.3) return;
+            const sl = q[3][0] - q[0][0];
+            cv.quad([[q[0][0] + s0, q[0][1]], [q[0][0] + s1, q[0][1]], [q[0][0] + s1 + sl, q[3][1]], [q[0][0] + s0 + sl, q[3][1]]], c);
+        };
+        const lit = p * total, warm = 0.85 * total;
+        if (full) part(0, total, RC.red);
+        else { part(0, Math.min(lit, warm), RC.fill); if (lit > warm) part(warm, lit, RC.yellow); }
     });
 }
 function drawRamp(cv, f, layer, h) {
@@ -641,7 +655,6 @@ function drawRamp(cv, f, layer, h) {
         });
     }
     if (meter) rampMeter(cv, meter.bar, h.P, layer, max);
-    if (f.boostBar) rampBoostBar(cv, f.boostBar, layer);
     if (!fg) return;
     // the gear's foot level with the 0's (the 0 is 8 px under the climb's start, 10 tall), the line under it, then the
     // first readout under the line. Any gear font sits on that foot (a text font on its baseline), so none touches the line
@@ -826,4 +839,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR: BB, bbBars };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL };

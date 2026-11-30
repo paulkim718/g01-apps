@@ -36,6 +36,7 @@ const path = require('path');
 const { Canvas, withAlpha } = require('./kit/canvas');
 // the drawing: layouts, palettes, readouts (hud-draw.js); this file decides what to show and when
 const Draw = require('./hud-draw');
+const HudM = require('./hud-m');
 // Redline's own directions (the next turn, its distance, the street, the lanes), a picture in the bottom right corner
 const HudNav = require('./hud-nav');
 const TyresMod = require('./tyres');
@@ -160,14 +161,12 @@ function placeOf(settings) {
     const w = Math.round(IW * k), h = Math.round(IH * k);
     const x = Math.round((SCENE.w - IW) / 2) + Math.round((IW - w) / 2) + clamp(numOf(settings, 'hudX', 0), -120, 280);
     const y = SCENE.baseY + clamp(numOf(settings, 'hudY', 0), -120, 220);
-    if (boostBarOn(settings)) {
-        // Ramp with the boost bar: the picture 1 / k bigger and moved up and left by the room the bar takes, so the
-        // Ramp (drawn at k in it, hud-draw RAMP_BB) keeps the size and place it has without the bar
-        const B = Draw.RAMP_BB, kk = k / B.k, W = Math.round(IW * kk), H = Math.round(IH * kk);
-        const X = x - Math.round(B.ox * kk), Y = clamp(y, 0, SCENE.h - h) - Math.round(B.oy * kk);
-        return { x: clamp(X, 0, SCENE.w - W), y: clamp(Y, 0, SCENE.h - H), w: W, h: H };
-    }
     return { x: clamp(x, 0, SCENE.w - w), y: clamp(y, 0, SCENE.h - h), w: w, h: h };
+}
+/** Where the boost bar's layer goes for the tach at t (placeOf): its rect in the tach picture's coordinates, scaled. */
+function boostBarPlaceOf(t) {
+    const B = HudM.BOOST_BAR.rect, k = t.w / IW;
+    return { x: Math.round(t.x + B.x * k), y: Math.round(t.y + B.y * k), w: Math.round(B.w * k), h: Math.round(B.h * k) };
 }
 /** The boost bar over Ramp's shift lights: the Ramp layout and its setting on (the default). */
 function boostBarOn(settings) { return settings.get('hudStyle') === 'ramp' && settings.get('hudBoostBar') !== false; }
@@ -833,6 +832,32 @@ function start(ctx, src) {
         const t = navPrev; navPrev = navCur; navCur = t;
     };
 
+    /*
+     * Ramp's boost bar (hud-m.js drawBoostBar): its own small image layer just above the tach picture (no room in it),
+     * at the tach's scale, made while the tach shows with the bar on, redrawn when the fill moves (half a percent).
+     */
+    let bbLayer = 0, bbCur = null, bbLast = '', bbFailedAt = -Infinity, bbRefusedLogged = false;
+    const dropBb = () => { if (cr && bbLayer) cr.drop(bbLayer); bbLayer = 0; bbLast = ''; };
+    const bbFailed = (why) => { log.warn('hud: boost bar layer ' + why + ', made again in ' + NAV_RETRY_MS / 1000 + ' s'); dropBb(); bbFailedAt = monoMs(); };
+    const drawBbLayer = (f) => {
+        const bb = f && f.boostBar;
+        if (!bb) { dropBb(); return; }
+        const B = HudM.BOOST_BAR.rect;
+        if (!bbLayer) {
+            if (monoMs() - bbFailedAt < NAV_RETRY_MS) return;
+            const r = boostBarPlaceOf(rect());
+            bbLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: B.w, ih: B.h, fps: 10, sampling: 'bilinear' });
+            if (!bbLayer) { if (!bbRefusedLogged) { bbRefusedLogged = true; log.warn('hud: boost bar layer refused by the client'); } return; }
+            bbRefusedLogged = false;
+            bbCur = new Canvas(B.w, B.h); bbLast = '';
+        }
+        const key = isNum(bb.v) ? String(Math.round(clamp(bb.v / bb.max, -1, 1.01) * 200)) : '-';
+        if (key === bbLast) return;
+        bbCur.clear();
+        HudM.drawBoostBar(bbCur, bb);
+        if (cr.pixels(bbLayer, null, asBuffer(bbCur.d))) bbLast = key;
+    };
+
     const connect = safe('connect', () => {
         if (cr) return;
         if (!ClusterRender) { log.warn('hud: cluster_render_client.js is missing from the app'); return; }
@@ -858,6 +883,7 @@ function start(ctx, src) {
         cr.on('status', safe('status', (text) => { crStatus = { t: Date.now(), text: String(text || '') }; }));
         cr.on('layer', safe('layer', (ref, state, reason) => {
             if (ref === layer) log.info('hud: layer ' + state + (reason ? ' (' + reason + ')' : ''));
+            else if (bbLayer && ref === bbLayer) { if (state === 'error') bbFailed('failed'); }
             else if (navLayer && ref === navLayer) {
                 log.info('hud: directions layer ' + state + (reason ? ' (' + reason + ')' : ''));
                 if (state === 'error') navFailed('failed');
@@ -866,6 +892,7 @@ function start(ctx, src) {
         cr.on('refused', safe('refused', (op, ref, reason) => {
             log.warn('hud: refused ' + op + ' ' + ref + ': ' + reason);
             if (navLayer && ref === navLayer) navFailed('refused');
+            if (bbLayer && ref === bbLayer) bbFailed('refused');
         }));
         cr.connect();
         log.info('hud: connecting to cluster-render');
@@ -881,7 +908,7 @@ function start(ctx, src) {
     };
     const stopTimer = () => { if (timer) clearInterval(timer); timer = null; stopReads(); };
 
-    const dropLayer = safe('drop', () => { stopTimer(); dropNav(); if (cr && layer) cr.drop(layer); layer = 0; shown = ''; hiddenLogged = false; navGiving = false; });
+    const dropLayer = safe('drop', () => { stopTimer(); dropNav(); dropBb(); if (cr && layer) cr.drop(layer); layer = 0; shown = ''; hiddenLogged = false; navGiving = false; });
 
     const disconnect = safe('disconnect', () => {
         dropLayer();
@@ -912,6 +939,13 @@ function start(ctx, src) {
                 if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: 'center' }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
                 cv.blit(t, nr.x, nr.y);
             }
+        }
+        // Ramp's boost bar over the tach (a sample at 1.1 bar), at its place and size
+        const so = optsNow();
+        if (so.boostBar) {
+            const br = boostBarPlaceOf(r), bt = new Canvas(HudM.BOOST_BAR.rect.w, HudM.BOOST_BAR.rect.h);
+            HudM.drawBoostBar(bt, { v: 1.1, max: so.boostMax });
+            if (br.w === bt.w) cv.blit(bt, br.x, br.y); else cv.drawImage(bt.d, bt.w, bt.h, br.x, br.y, br.w, br.h);
         }
         if (!cr.pixels(layer, null, asBuffer(cv.d))) log.warn('hud: test pattern pixels refused');
         shown = 'test';
@@ -1157,13 +1191,14 @@ function start(ctx, src) {
             if (rectKey(pr) !== placedKey) {
                 cr.set(layer, pr); placedKey = rectKey(pr);
                 if (navLayer) cr.set(navLayer, navPlaceOf(placeView()));
+                if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(pr));
                 log.info('hud: moved to ' + pr.x + ',' + pr.y + ' ' + pr.w + 'x' + pr.h + ' (the driving mode\'s own place)');
             }
         }
         // nothing to draw while the HUD isn't showing (behind BMW's content, disabled, unavailable):
         // the first frame after it is sent whole. No target event yet: draw (it may never come).
         if (paused()) {
-            first = true; lastKey = ''; navFirst = true; navLast = '';
+            first = true; lastKey = ''; navFirst = true; navLast = ''; bbLast = '';
             stopReads();
             return;
         }
@@ -1187,6 +1222,8 @@ function start(ctx, src) {
             if ((oNow.boost || oNow.boostBar) && run && (!src.boostFromDme || src.boostFromDme())) src.boostDme.start(); else src.boostDme.stop();
         }
         const f = frameData();
+        // the boost bar: its own layer (a fault there drops it, never the tach's frame)
+        try { drawBbLayer(f); } catch (e) { log.warn('hud: boost bar: ' + (e && e.stack || e)); dropBb(); }
         // the same inputs draw the same frame: skip it (idle, a steady cruise, no rpm)
         const key = frameKey(f);
         if (!first && key === lastKey) return;
@@ -1233,7 +1270,7 @@ function start(ctx, src) {
 
     const showTach = safe('tach', () => {
         const r = rect();
-        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView())); return; }
+        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
         dropLayer();
         // hidden by the driving mode: no layer yet, the timer makes it when the mode allows
         // (or the car off or switching on / off: the timer makes it once that's over, holdOff)
@@ -1363,4 +1400,4 @@ function start(ctx, src) {
 }
 
 // writeAtomic: kept here too (it moved to files.js in 2.0) for code that calls Hud.writeAtomic
-module.exports = { start, revOf, writeAtomic, navPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };
+module.exports = { start, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };

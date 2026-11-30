@@ -37,6 +37,8 @@ const { Canvas, withAlpha } = require('./kit/canvas');
 // the drawing: layouts, palettes, readouts (hud-draw.js); this file decides what to show and when
 const Draw = require('./hud-draw');
 const HudM = require('./hud-m');
+/** A canvas for a picture the HUD shows: its text snapped to whole pixels at baked sizes (even gaps, canvas.js). */
+const hudCanvas = (w, h) => { const c = new Canvas(w, h); c.snapText = true; return c; };
 // Redline's own directions (the next turn, its distance, the street, the lanes), a picture in the bottom right corner
 const HudNav = require('./hud-nav');
 const TyresMod = require('./tyres');
@@ -815,7 +817,7 @@ function start(ctx, src) {
             navLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: HudNav.NW, ih: HudNav.NH, fps: 5, sampling: 'bilinear' });
             if (!navLayer) { if (!navRefusedLogged) { navRefusedLogged = true; log.warn('hud: directions layer refused by the client'); } return; }
             navRefusedLogged = false;
-            navCur = new Canvas(HudNav.NW, HudNav.NH); navPrev = new Canvas(HudNav.NW, HudNav.NH); navFirst = true; navLast = '';
+            navCur = hudCanvas(HudNav.NW, HudNav.NH); navPrev = hudCanvas(HudNav.NW, HudNav.NH); navFirst = true; navLast = '';
         }
         const o = optsNow(), no = { palette: o.style === 'vfd' ? 'vfd' : o.palette };
         const key = m ? HudNav.navKey(m, no) : HudTyres.widgetKey(tv.ty, tv.w, no.palette);
@@ -849,7 +851,7 @@ function start(ctx, src) {
             bbLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: B.w, ih: B.h, fps: 10, sampling: 'bilinear' });
             if (!bbLayer) { if (!bbRefusedLogged) { bbRefusedLogged = true; log.warn('hud: boost bar layer refused by the client'); } return; }
             bbRefusedLogged = false;
-            bbCur = new Canvas(B.w, B.h); bbLast = '';
+            bbCur = hudCanvas(B.w, B.h); bbLast = '';
         }
         const key = isNum(bb.v) ? String(Math.round(clamp(bb.v / bb.max, -1, 1.01) * 200)) : '-';
         if (key === bbLast) return;
@@ -921,12 +923,12 @@ function start(ctx, src) {
         dropLayer();
         layer = cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: SCENE.w, h: SCENE.h, fps: 1 });
         if (!layer) { log.warn('hud: test layer refused by the client'); return; }
-        const cv = new Canvas(SCENE.w, SCENE.h);
+        const cv = hudCanvas(SCENE.w, SCENE.h);
         drawTestPattern(cv);
         const r = rect();
         // where the size and position settings put the tach: drawn there at that size, blended over the pattern
         // (a scaled copy of the 400x130 picture would lose its see-through and dim parts: drawImage is opaque)
-        if (r.w === IW && r.h === IH) { const t = new Canvas(IW, IH); drawHud(t, sample()); cv.blit(t, r.x, r.y); }
+        if (r.w === IW && r.h === IH) { const t = hudCanvas(IW, IH); drawHud(t, sample()); cv.blit(t, r.x, r.y); }
         else Draw.drawLayer(Draw.scaled(cv, r.w / IW, r.x, r.y), sample());
         // where the directions go (setting "Directions"): a sample turn at 100 %, its frame at any size; the tyre
         // widget's sample there when the directions are off and the widget isn't (on a car that sends tyres)
@@ -935,7 +937,7 @@ function start(ctx, src) {
             const nr = navPlaceOf(placeView());
             cv.strokeRoundRect(nr.x, nr.y, nr.w, nr.h, 6, 1, withAlpha(CYAN, 0.6));
             if (nr.w === HudNav.NW) {
-                const t = new Canvas(HudNav.NW, HudNav.NH);
+                const t = hudCanvas(HudNav.NW, HudNav.NH);
                 if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: 'center' }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
                 cv.blit(t, nr.x, nr.y);
             }
@@ -943,7 +945,7 @@ function start(ctx, src) {
         // Ramp's boost bar over the tach (a sample at 1.1 bar), at its place and size
         const so = optsNow();
         if (so.boostBar) {
-            const br = boostBarPlaceOf(r), bt = new Canvas(HudM.BOOST_BAR.rect.w, HudM.BOOST_BAR.rect.h);
+            const br = boostBarPlaceOf(r), bt = hudCanvas(HudM.BOOST_BAR.rect.w, HudM.BOOST_BAR.rect.h);
             HudM.drawBoostBar(bt, { v: 1.1, max: so.boostMax });
             if (br.w === bt.w) cv.blit(bt, br.x, br.y); else cv.drawImage(bt.d, bt.w, bt.h, br.x, br.y, br.w, br.h);
         }
@@ -1265,7 +1267,7 @@ function start(ctx, src) {
         layer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: IW, ih: IH, fps: FPS_MAX, sampling: 'bilinear' });
         if (!layer) { log.warn('hud: tach layer refused by the client'); return; }
         placedKey = rectKey(r);
-        cur = new Canvas(IW, IH); prev = new Canvas(IW, IH); first = true; lastKey = '';
+        cur = hudCanvas(IW, IH); prev = hudCanvas(IW, IH); first = true; lastKey = '';
     }
 
     const showTach = safe('tach', () => {

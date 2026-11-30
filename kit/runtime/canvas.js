@@ -46,6 +46,13 @@ function ramp(stops, f) {
 }
 const RAD = Math.PI / 180;
 
+/** A string's width at a baked size drawn 1:1 (text's snapped layout): whole-pixel advances and spacing. */
+function snapWidth(f, s, spacing) {
+    let w = 0, n = 0;
+    for (const ch of s) { const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63]; if (g) { w += Math.round(g[6]); n++; } }
+    return w + Math.round(spacing || 0) * Math.max(0, n - 1);
+}
+
 class Canvas {
     constructor(w, h) {
         this.w = w | 0; this.h = h | 0;
@@ -502,20 +509,27 @@ class Canvas {
         if (!f) return 0;
         c = rgba(c);
         const scale = size / f.size;
-        const w = fonts.measure(f, s) * scale + (opts.spacing || 0) * Math.max(0, s.length - 1);
+        // snapText (the HUD's pictures, opt-in): at a baked size (drawn 1:1) every glyph on a whole pixel, the pen
+        // starting on one and each advance and the spacing rounded, so the gaps come out even (a fractional pen
+        // snapped glyph by glyph made them uneven). Off by default: the screen's recorder measures unsnapped
+        const snap = this.snapText === true && scale === 1;
+        const w = snap ? snapWidth(f, s, opts.spacing) : fonts.measure(f, s) * scale + (opts.spacing || 0) * Math.max(0, s.length - 1);
         let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
+        if (snap) pen = Math.round(pen);
+        const sp = snap ? Math.round(opts.spacing || 0) : (opts.spacing || 0);
         for (const ch of s) {
             const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63];
             if (!g) continue;
             const [gx, gy, gw, gh, ox, oy, adv] = g;
             if (gw && gh) this._blit(f, gx, gy, gw, gh, pen + ox * scale, y + oy * scale, scale, c);
-            pen += adv * scale + (opts.spacing || 0);
+            pen += (snap ? Math.round(adv) : adv * scale) + sp;
         }
         return w;
     }
 
     textWidth(str, size, opts) {
         const s = opts && opts.literal ? String(str) : t(str), f = fonts.get((opts && opts.font) || 'label', size, s);
+        if (f && this.snapText === true && f.size === size) return snapWidth(f, s, opts && opts.spacing);
         return f ? fonts.measure(f, s) * (size / f.size) + ((opts && opts.spacing) || 0) * Math.max(0, s.length - 1) : 0;
     }
 

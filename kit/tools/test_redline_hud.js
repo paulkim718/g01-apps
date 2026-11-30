@@ -360,11 +360,17 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const o = Hud.optsFrom({ get: (k) => defs[k] }), f = Hud.demoFrame(900, o, {}, 0, 900);
     f.chip = null; f.readouts = Hud.readoutsFor({ rpm: 6300, oil: 95, coolant: 90 }, 88, 1.1, { rpm: 6400, cold: false }, o, {});
     const right = (c, y0, y1) => { let m = -1; for (let y = y0; y < y1; y++) for (let x = 0; x < Draw.IW; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) m = Math.max(m, x); return m; };
-    const c = new Canvas(Draw.IW, Draw.IH); Draw.drawLayer(c, f, 'bg'); Draw.drawLayer(c, f, 'fg');
-    const rail = right(c, 20, 34), list = right(c, 55, 130);
-    ok(f.readouts.length === 4 && list === rail, 'ramp: the list\'s right edge on the rail\'s end (' + list + ' / ' + rail + ')');
+    const c = new Canvas(Draw.IW, Draw.IH); c.snapText = true; Draw.drawLayer(c, f, 'bg'); Draw.drawLayer(c, f, 'fg');
+    // the scale's last number (the 8) under the rail's end: rows 34..50, right of x 340
+    const eight = (() => { let m = -1; for (let y = 34; y < 50; y++) for (let x = 340; x < Draw.IW; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) m = Math.max(m, x); return m; })(), list = right(c, 55, 130);
+    ok(f.readouts.length === 4 && list === eight, 'ramp: the list right-aligned with the scale\'s 8 (' + list + ' / ' + eight + ')');
     const fonts = require(path.join(ROOT, 'kit', 'runtime', 'fonts'));
     ok([13, 16, 19].every((sz) => fonts.get('bold', sz, 'OIL').size === sz), 'labels (13, 16) and list values (19): baked at their size, drawn 1:1');
+    // drawn 1:1, each glyph on a whole pixel: the same text at x and x + 0.4 is the same pixels moved by 0 or 1
+    const at = (x) => { const t = new Canvas(120, 20); t.snapText = true; t.text('BOOST PSI', x, 15, 13, '#ffffff', { font: 'bold', spacing: 1 }); return t; };
+    const a0 = at(10), a4 = at(10.4), a6 = at(10.6);
+    ok(Buffer.compare(Buffer.from(a0.d), Buffer.from(a4.d)) === 0 && Buffer.compare(Buffer.from(a0.d.subarray(0, a0.d.length - 4)), Buffer.from(a6.d.subarray(4))) === 0, 'text at a baked size: snapped to whole pixels, gaps even');
+    ok(Math.abs(Object.assign(new Canvas(10, 10), { snapText: true }).textWidth('BOOST PSI', 13, { font: 'bold', spacing: 1 }) - at(0).text('BOOST PSI', 0, 15, 13, '#fff', { font: 'bold', spacing: 1 })) < 1e-9, 'text at a baked size: measured as drawn');
 }
 
 /* ---------- the HUD looks page has every HUD setting (Settings shows them only with "All HUD options here") ---------- */

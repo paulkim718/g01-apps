@@ -249,7 +249,7 @@ const RP = { x0: 38, y0: 72, kx: 90, ky: 22, x1: 372, rt: 4.4, ft: 9, kr: 44 };
 const RC = { line: '#f4f1e6', fill: '#f4f1e6', yellow: '#ffd84a', red: '#ff4636', text: '#f4f1e6' };
 // the lights over the flat part: 8 bars (the last twice as wide), leaning right by slant
 const RL = { x0: 121, x1: 372, y0: 3.5, y1: 18.5, gap: 3, slant: 10, n: 8 };
-// the list on the right (readouts 2-4): this wide, its right edge on the rail's end
+// the list on the right (readouts 2-4): this wide, right-aligned with the scale's last number
 const RAMP_LIST_W = 132;
 /** The rail's path (points, their normals pointing under it, the length to each), worked out once. */
 const RPATH = (() => {
@@ -590,6 +590,12 @@ function drawBoostBar(cv, bb) {
         else { part(0, Math.min(lit, warm), RC.fill); if (lit > warm) part(warm, lit, RC.yellow); }
     });
 }
+/** The right edge of the scale's last number under the rail (the 8 at 8,000 rpm): the list on the right ends there. */
+function rampScaleRight(max) {
+    const lab = max <= 9000 ? 2000 : 3000, last = Math.floor(max / lab) * lab;
+    // (whole pixels: the values' right edge then lands on the number's last column, not one past it)
+    return Math.floor(rAtS(rS(last, max))[0] + sqWidth(String(last / 1000), 10) / 2);
+}
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;
     const fl = flashOn(o, cue), flashCol = flashColour(o, cue, h, RC.red);
@@ -663,8 +669,9 @@ function drawRamp(cv, f, layer, h) {
     const gx = 113, foot = RP.y0 + 18 + dn, gy = foot - 27, ln = foot + 5, items = (f.readouts || []).filter((it) => !it.bar);
     if (f.chip) ring(cv, gx, gy + 16, 20, 50, f.chip, h.P);
     // readouts 2-4: a list on the right, label left and value right
-    // (its right edge on the rail's end, the tach's right border: 132 px wide, from 240)
-    [1, 2, 3].forEach((i, k) => { if (items[i]) small(cv, RP.x1 - 1 - RAMP_LIST_W, 68 + dn + k * 21, items[i], h.P, o, RC.text, 'row', RAMP_LIST_W); });
+    // (RAMP_LIST_W wide, right-aligned with the scale's last number: the 8 on an 8,000 rpm tach)
+    const listR = rampScaleRight(max);
+    [1, 2, 3].forEach((i, k) => { if (items[i]) small(cv, listR - RAMP_LIST_W, 68 + dn + k * 21, items[i], h.P, o, RC.text, 'row', RAMP_LIST_W); });
     const gearC = cue.limiter && f.blink ? RC.red : RC.text;
     if (o.gear) {
         if (sq) sqText(cv, h.gearText(d), gx, gy, 27, gearC, 'center');
@@ -681,7 +688,7 @@ function drawRamp(cv, f, layer, h) {
             const vc = toneCol(it, h.P, RC.text);
             if (sq) sqText(cv, it.value, gx - 8, ln + 6, 19, vc, 'center');
             else cv.text(it.value, gx - 8, ln + 25, 22, vc, { align: 'center', font: o.valFont || 'bold' });
-            fitLabel(cv, it.label.toLowerCase(), gx + 37, ln + 4, labelOf(o, RC.text).s, RC.text, RP.x1 - RAMP_LIST_W - 8 - (gx + 37), { spacing: 0 });
+            fitLabel(cv, it.label.toLowerCase(), gx + 37, ln + 4, labelOf(o, RC.text).s, RC.text, rampScaleRight(max) - RAMP_LIST_W - 8 - (gx + 37), { spacing: 0 });
         }
     }
 }

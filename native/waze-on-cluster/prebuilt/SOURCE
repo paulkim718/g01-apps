@@ -1,1 +1,1 @@
-waze-on-cluster@0.14.31: the 0.14.29 kit (g01-cluster's release) with waze-on-cluster.conf, carplay_patch.js and patchd.js updated from native/waze-on-cluster by hand (scripts and settings only; the binary is 0.14.29's, unchanged)
+waze-on-cluster@0.14.31 built from native/waze-on-cluster at 24f331ab27a600fcee3271f4b4b3836d4330fae6

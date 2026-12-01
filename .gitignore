@@ -46,3 +46,7 @@ kit/tools/.font-cache/
 /kit/renderd/core
 /apps/zf8hp/data/
 egs-snapshot*.json
+
+# cluster-render and waze-on-cluster builds (their prebuilt/ is committed)
+native/*/build/
+release/out/

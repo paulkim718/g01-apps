@@ -3,6 +3,7 @@
   "apps": {
     "path": "apps/*",
     "manifest": "app.json",
+    "exclude": ["robertn_waze_cluster"],
     "icon": "icon.png",
     "build": {
       "python": "kit/tools/build.py",
@@ -14,6 +15,19 @@
         "kit/tools/localize.py", "kit/tools/locale-revisions.json", "kit/tools/oapgen", "oap-sdk"]
     }
   },
+  "components": [
+    {
+      "id": "robertn_waze_cluster",
+      "kind": "app",
+      "path": "apps/robertn_waze_cluster",
+      "build": "unit",
+      "requires": { "waze-on-cluster": "0.14.29" },
+      "uninstallable": true,
+      "mguHmi": ["ID7"]
+    },
+    { "id": "cluster-render", "kind": "tool", "path": "native/cluster-render/prebuilt" },
+    { "id": "waze-on-cluster", "kind": "tool", "path": "native/waze-on-cluster/prebuilt" }
+  ],
   "tools": [
     {
       "id": "idrive7-renderd",

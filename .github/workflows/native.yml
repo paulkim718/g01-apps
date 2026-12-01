@@ -1,0 +1,85 @@
+# cluster-render and waze-on-cluster (native/, from paulkim718/g01-cluster,
+# originally robertnisipeanu/idrive-apps) and the Maps on cluster app
+# (apps/robertn_waze_cluster): their tests, then, on main, each tool built
+# for the head unit (make target, in Docker) and written to
+# native/<id>/prebuilt/ (release/prebuilt.js), which mgu-repo.json lists as
+# a tool the mgu Store installs from this repository's tree. A changed
+# prebuilt/ is committed to main by this workflow.
+name: Native tools
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - "apps/robertn_waze_cluster/**"
+      - "release/**"
+      - "tools/oap_*.js"
+      - ".github/workflows/native.yml"
+  pull_request:
+    paths:
+      - "native/**"
+      - "apps/robertn_waze_cluster/**"
+      - "release/**"
+      - "tools/oap_*.js"
+      - ".github/workflows/native.yml"
+  workflow_dispatch:
+
+# one prebuilt commit at a time
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      # cluster-render's tests draw with Mesa
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgles2 libegl-mesa0 libgl1-mesa-dri
+      - name: cluster-render
+        run: make -C native/cluster-render test
+      # test-cpp: waze-on-cluster's node tests compare with the original's
+      # release tags, which this repository does not carry
+      - name: waze-on-cluster
+        run: make -C native/waze-on-cluster test-cpp
+      - name: Maps on cluster app
+        run: |
+          node apps/robertn_waze_cluster/tools/test_control.js
+          node apps/robertn_waze_cluster/tools/test_page.js
+          node apps/robertn_waze_cluster/tools/test_profiles.js
+          node apps/robertn_waze_cluster/tools/test_i18n.js
+
+  prebuilt:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - name: Build the tools for the head unit
+        run: node release/prebuilt.js cluster-render waze-on-cluster
+      - name: Commit what changed
+        run: |
+          if git diff --quiet -- native/*/prebuilt && [ -z "$(git ls-files -o --exclude-standard native/*/prebuilt)" ]; then
+            echo "prebuilt/ unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add native/*/prebuilt
+          git commit -m "prebuilt: $(awk '{print $1}' native/*/prebuilt/SOURCE | tr -d : | paste -sd, -) from ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push origin HEAD:main

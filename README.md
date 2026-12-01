@@ -7,6 +7,17 @@
 > Brake Test, Drag Timer, Virtual Dyno, G-Force, Warm-Up, Engine Config, Transmission Config and Doom) were removed
 > on 2026-11-30 together with their tests; they are in the original repository,
 > [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps).
+>
+> It also carries, from 2026-12-01, everything the cluster needs, so the mgu Store installs it all from this one
+> repository (its `main` branch):
+>
+> - **Cluster Themes** (`apps/cluster_themes`, with `shared/`), from [jonthepilot/apps](https://github.com/jonthepilot/apps) (MIT).
+> - **Maps on cluster** (`apps/robertn_waze_cluster`, built on the unit) with its tools **cluster-render** and
+>   **waze-on-cluster** (`native/`), from [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps)
+>   by way of [paulkim718/g01-cluster](https://github.com/paulkim718/g01-cluster) (GPL-3.0-or-later). The tools ship
+>   prebuilt from `native/<id>/prebuilt/`, which `.github/workflows/native.yml` builds for the head unit (Docker) and
+>   commits to `main` whenever `native/` changes (`release/prebuilt.js`); `mgu-repo.json` lists them under
+>   `components`.
 
 <p align="center">
   <b>Custom apps for the BMW MGU head unit (iDrive 7), drawn by their own GPU render engine at a true 60 fps.</b><br>

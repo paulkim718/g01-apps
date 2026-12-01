@@ -635,6 +635,9 @@ function readoutsFor(d, gb, boost, sp, o, x) {
         main.forEach((it, i) => { if (/^BOOST /.test(it.label)) main[i] = Object.assign({}, it, { label: 'BOOST' }); });
         const b = main.findIndex((it) => /^BOOST/.test(it.label)), r = main.findIndex((it) => /^K?RPM$/.test(it.label));
         if (b > r && r >= 0) main.splice(r, 0, main.splice(b, 1)[0]);
+        // the cold-start list: LIMIT, GEARBOX, WATER, OIL (2026-12-01)
+        const COLD_ORDER = ['LIMIT', 'GEARBOX', 'WATER', 'OIL'], at = (it) => { const i = COLD_ORDER.indexOf(it.label); return i < 0 ? COLD_ORDER.length : i; };
+        cold.sort((p, q) => at(p) - at(q));
         return trim(main, HudM.RAMP_MAIN_N).concat(trim(cold));
     }
     return trim(items);

@@ -97,6 +97,11 @@ const o = Object.assign({}, optsDefault, { rpm: true, boost: true, torque: true,
     boostUnit: 'psi', torqueUnit: 'lbft', powerUnit: 'hp', smartTemps: true });
 const x = { torque: 420, pedal: 97, gLat: 0.6, gLong: -0.8, outside: 2 };
 let r = Hud.readoutsFor({ rpm: 5500, oil: 40, coolant: 90 }, 70, 1.2, { rpm: 4500, cold: true }, o, x);
+{
+    // Ramp's cold-start list: LIMIT, GEARBOX, WATER, OIL
+    const rr = Hud.readoutsFor({ rpm: 900, oil: 30, coolant: 30 }, 30, 0.1, { rpm: 4500, cold: true }, Object.assign({}, o, { style: 'ramp', smartTemps: false }), x).filter((it) => it.coldStart).map((it) => it.label);
+    ok(rr.join(',') === 'LIMIT,GEARBOX,WATER,OIL', 'ramp: the cold-start list LIMIT, GEARBOX, WATER, OIL (' + rr + ')');
+}
 ok(r.length === Hud.MAX_READOUTS, 'at most ' + Hud.MAX_READOUTS + ' readouts: ' + r.length);
 ok(r.some((it) => it.label === 'OIL' && it.tone === 'cold'), 'a cold oil temperature keeps its place');
 ok(r.some((it) => it.label === 'LIMIT'), 'the cold limit keeps its place');
@@ -387,7 +392,7 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     // the two lists: the main one (boost first, then rpm) centred under the gear, the cold-start one in the glass's upper left
     const set = { get: (k) => defs[k] }, t = Hud.placeOf(set), L = Hud.rampListPlaceOf(t, 8000), C = Hud.coldListPlaceOf();
     const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
-    ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,OIL,WATER,GEARBOX', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
+    ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,GEARBOX,WATER,OIL', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
     ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000) * t.w / Draw.IW)) <= 1 && L.y > t.y + (M.RP.y0 + 18) * t.w / Draw.IW && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
     ok(C.x === 128 && C.y === 108 && C.w === M.RAMP_COLD_W + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list just inside the glass\'s upper left corner (' + JSON.stringify(C) + ')');
     ok(L.w === M.RAMP_MAIN_W + 2 * M.RAMP_LIST_PAD && L.h === M.RAMP_MAIN_H && t.w === Math.round(Draw.IW * 1.2), 'ramp: the tach at 120 %, the main list 1:1, two rows (' + JSON.stringify(t) + ')');

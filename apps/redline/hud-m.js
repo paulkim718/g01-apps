@@ -674,8 +674,9 @@ function rampMid(max) {
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
 // the main list under the gear: label and value close together (2026-11-30: the label at the value's size (19), 20 px
-// between them at the widest, BOOST -14.7); the cold-start list likewise (2026-12-01: GEARBOX 4500-wide, 20 px); the cold-start list (the glass's upper left)
-const RAMP_MAIN_W = 118, RAMP_COLD_W = 140;
+// between them at the widest, BOOST -14.7); the cold-start list likewise, half the gap (2026-12-01:
+// GEARBOX and a 4500-wide value, 10 px); the cold-start list (the glass's upper left)
+const RAMP_MAIN_W = 118, RAMP_COLD_W = 130;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.23 (g01-apps), SLOT PROBE, temporary: the status (op status, status.txt) lists every row of the KOMBI's last slot table by name, and two targets, badge105 and badge103, are the top-centre badge / turn-box slot (0x105 or 0x103, scene 0x010004f1, 1088x240), for the Slot Probe app. Every part is marked SLOT PROBE for removal.
+
 ## 0.8.22
 
 The map slot's scene is 1088x480 again: the cluster scaled the 1088x720 test scene into its 1088x480 map area, stretching the map.

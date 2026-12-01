@@ -1,0 +1,200 @@
+'use strict';
+/**
+ * Slot Probe (g01-apps, TEMPORARY diagnostic; remove this folder and the SLOT PROBE blocks in
+ * native/cluster-render: src/dcsm2_port.cpp, src/settings.cpp, cluster-render.conf, test/dcsm2_port_test.cpp).
+ *
+ * 1. The slot table: every slot the KOMBI reports to cluster-render (its status, the content in it, and how it
+ *    is mapped), read with cluster-render's op status once a second. Shown on the centre screen, and, with
+ *    "Table on cluster", as an image over the left gauge (cluster-render's panel target).
+ * 2. The badge slot: "Grid in 0x105" / "Grid in 0x103" draws a labelled grid (scene px, 1088x240) into the
+ *    top-centre slot where BMW's CarPlay turn box or the car's badge shows (cluster-render.conf badge105 /
+ *    badge103). A photo shows the slot's place and size on the cluster, whether the KOMBI scales the scene into
+ *    it, and whether the gauges draw over it.
+ * Both cluster drawings show only while the car is parked (kit/parked) and go when it moves.
+ */
+const mgu = require('./kit/mgu');
+const G = require('./kit/gauges');
+const { ClusterRender, DEFAULT_PATH } = require('./cluster_render_client.js');
+
+/* ---- a 5x7 pixel font: '#' set, '.' clear ---- */
+const FONT = {
+    ' ': '.....|.....|.....|.....|.....|.....|.....',
+    '0': '.###.|#...#|#..##|#.#.#|##..#|#...#|.###.', '1': '..#..|.##..|..#..|..#..|..#..|..#..|.###.',
+    '2': '.###.|#...#|....#|...#.|..#..|.#...|#####', '3': '#####|...#.|..#..|...#.|....#|#...#|.###.',
+    '4': '...#.|..##.|.#.#.|#..#.|#####|...#.|...#.', '5': '#####|#....|####.|....#|....#|#...#|.###.',
+    '6': '..##.|.#...|#....|####.|#...#|#...#|.###.', '7': '#####|....#|...#.|..#..|.#...|.#...|.#...',
+    '8': '.###.|#...#|#...#|.###.|#...#|#...#|.###.', '9': '.###.|#...#|#...#|.####|....#|...#.|.##..',
+    'A': '.###.|#...#|#...#|#####|#...#|#...#|#...#', 'B': '####.|#...#|#...#|####.|#...#|#...#|####.',
+    'C': '.###.|#...#|#....|#....|#....|#...#|.###.', 'D': '###..|#..#.|#...#|#...#|#...#|#..#.|###..',
+    'E': '#####|#....|#....|####.|#....|#....|#####', 'F': '#####|#....|#....|####.|#....|#....|#....',
+    'G': '.###.|#...#|#....|#.###|#...#|#...#|.####', 'H': '#...#|#...#|#...#|#####|#...#|#...#|#...#',
+    'I': '.###.|..#..|..#..|..#..|..#..|..#..|.###.', 'J': '..###|...#.|...#.|...#.|...#.|#..#.|.##..',
+    'K': '#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#', 'L': '#....|#....|#....|#....|#....|#....|#####',
+    'M': '#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#', 'N': '#...#|#...#|##..#|#.#.#|#..##|#...#|#...#',
+    'O': '.###.|#...#|#...#|#...#|#...#|#...#|.###.', 'P': '####.|#...#|#...#|####.|#....|#....|#....',
+    'Q': '.###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#', 'R': '####.|#...#|#...#|####.|#.#..|#..#.|#...#',
+    'S': '.####|#....|#....|.###.|....#|....#|####.', 'T': '#####|..#..|..#..|..#..|..#..|..#..|..#..',
+    'U': '#...#|#...#|#...#|#...#|#...#|#...#|.###.', 'V': '#...#|#...#|#...#|#...#|#...#|.#.#.|..#..',
+    'W': '#...#|#...#|#...#|#.#.#|#.#.#|#.#.#|.#.#.', 'X': '#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#',
+    'Y': '#...#|#...#|.#.#.|..#..|..#..|..#..|..#..', 'Z': '#####|....#|...#.|..#..|.#...|#....|#####',
+    '.': '.....|.....|.....|.....|.....|.##..|.##..', ':': '.....|.##..|.##..|.....|.##..|.##..|.....',
+    '-': '.....|.....|.....|.###.|.....|.....|.....', '/': '....#|....#|...#.|..#..|.#...|#....|#....',
+    '(': '...#.|..#..|.#...|.#...|.#...|..#..|...#.', ')': '.#...|..#..|...#.|...#.|...#.|..#..|.#...',
+    ',': '.....|.....|.....|.....|.##..|..#..|.#...', '?': '.###.|#...#|....#|...#.|..#..|.....|..#..',
+    '=': '.....|.....|#####|.....|#####|.....|.....', '+': '.....|..#..|..#..|#####|..#..|..#..|.....',
+    '_': '.....|.....|.....|.....|.....|.....|#####', '%': '##..#|##..#|...#.|..#..|.#...|#..##|#..##',
+};
+
+/** Draws `text` into `px` (RGBA, width `W`) at x, y with `scale` px per font pixel. */
+function drawText(px, W, H, text, x, y, scale, rgba) {
+    let cx = x;
+    for (const raw of String(text)) {
+        const rows = (FONT[raw.toUpperCase()] || FONT['?']).split('|');
+        for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 5; c++) {
+                if (rows[r][c] !== '#') continue;
+                fill(px, W, H, cx + c * scale, y + r * scale, scale, scale, rgba);
+            }
+        }
+        cx += 6 * scale;
+    }
+    return cx - x;
+}
+
+function fill(px, W, H, x, y, w, h, rgba) {
+    const x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y));
+    const x1 = Math.min(W, Math.floor(x + w)), y1 = Math.min(H, Math.floor(y + h));
+    for (let yy = y0; yy < y1; yy++) {
+        for (let xx = x0; xx < x1; xx++) {
+            const i = (yy * W + xx) * 4;
+            px[i] = rgba[0]; px[i + 1] = rgba[1]; px[i + 2] = rgba[2]; px[i + 3] = rgba[3];
+        }
+    }
+}
+
+/* ---- the slot table, from cluster-render's status text ---- */
+const ROW = /^dcsm: slot (0x[0-9a-f]+) (\w+) content (0x[0-9a-f]+) class (\d+) (\w+)$/;
+const SHORT = { disabled: 'OFF', available: 'FREE', occupied: 'USED', unmapped: '-', foreground: 'FG', background: 'BG', invisible: 'INV' };
+
+function parseSlots(text) {
+    const rows = [];
+    const notes = [];
+    String(text).split('\n').forEach((line) => {
+        const m = ROW.exec(line.trim());
+        if (m) rows.push({ slot: m[1], status: m[2], content: m[3], klass: +m[4], map: m[5] });
+        else if (/badge10[35]/.test(line)) notes.push(line.trim());
+    });
+    return { rows, notes };
+}
+
+function rowText(r) {
+    const content = r.content === '0x0' ? '-' : r.content;
+    return r.slot + ' ' + (SHORT[r.status] || r.status) + ' ' + content + ' C' + r.klass + ' ' + (SHORT[r.map] || r.map);
+}
+
+/* ---- the images ---- */
+const TABLE = { x: 30, y: 60, w: 640, h: 580 };   // over the speedometer, on the panel
+const BADGE = { w: 1088, h: 240 };                // cluster-render.conf badge105 / badge103 size
+
+function tableImage(slots, stamp) {
+    const { w: W, h: H } = TABLE;
+    const px = Buffer.alloc(W * H * 4);
+    fill(px, W, H, 0, 0, W, H, [0, 0, 0, 225]);
+    fill(px, W, H, 0, 0, W, 3, [255, 196, 0, 255]);
+    drawText(px, W, H, 'SLOT PROBE  ' + slots.rows.length + ' SLOTS  ' + stamp, 10, 10, 2, [255, 196, 0, 255]);
+    const perCol = 25, colW = W / 2, lineH = 21;
+    slots.rows.slice(0, perCol * 2).forEach((r, i) => {
+        const col = Math.floor(i / perCol), row = i % perCol;
+        const colour = r.status === 'disabled' ? [150, 150, 150, 255] : r.map === 'foreground' ? [120, 230, 140, 255] : [255, 255, 255, 255];
+        drawText(px, W, H, rowText(r), 10 + col * colW, 40 + row * lineH, 2, colour);
+    });
+    if (slots.rows.length > perCol * 2) drawText(px, W, H, '+' + (slots.rows.length - perCol * 2) + ' MORE ON THE CENTRE SCREEN', 10, H - 22, 2, [255, 120, 120, 255]);
+    if (!slots.rows.length) drawText(px, W, H, 'NO SLOT TABLE YET', 10, 60, 3, [255, 120, 120, 255]);
+    return px;
+}
+
+function gridImage(name) {
+    const { w: W, h: H } = BADGE;
+    const px = Buffer.alloc(W * H * 4);
+    fill(px, W, H, 0, 0, W, H, [10, 30, 60, 255]);
+    for (let x = 0; x < W; x += 40) fill(px, W, H, x, 0, x % 120 === 0 ? 3 : 1, H, x % 120 === 0 ? [255, 210, 0, 255] : [200, 200, 200, 255]);
+    for (let y = 0; y < H; y += 40) fill(px, W, H, 0, y, W, y % 120 === 0 ? 3 : 1, y % 120 === 0 ? [255, 210, 0, 255] : [200, 200, 200, 255]);
+    for (let x = 120; x < W; x += 120) drawText(px, W, H, String(x), x + 5, 46, 2, [255, 255, 255, 255]);
+    for (let y = 40; y < H - 40; y += 40) drawText(px, W, H, String(y), 5, y + 5, 2, [255, 255, 255, 255]);   // clear of BL
+    fill(px, W, H, 0, 0, W, 5, [255, 40, 40, 255]); fill(px, W, H, 0, H - 5, W, 5, [255, 40, 40, 255]);
+    fill(px, W, H, 0, 0, 5, H, [255, 40, 40, 255]); fill(px, W, H, W - 5, 0, 5, H, [255, 40, 40, 255]);
+    fill(px, W, H, W / 2 - 1, H / 2 - 30, 3, 60, [255, 0, 255, 255]); fill(px, W, H, W / 2 - 30, H / 2 - 1, 60, 3, [255, 0, 255, 255]);
+    drawText(px, W, H, 'TL', 10, 10, 3, [255, 255, 255, 255]);
+    drawText(px, W, H, 'TR', W - 50, 10, 3, [255, 255, 255, 255]);
+    drawText(px, W, H, 'BL', 10, H - 32, 3, [255, 255, 255, 255]);
+    drawText(px, W, H, 'BR', W - 50, H - 32, 3, [255, 255, 255, 255]);
+    drawText(px, W, H, name.toUpperCase() + ' ' + W + 'X' + H, W / 2 + 40, H / 2 + 12, 3, [255, 0, 255, 255]);
+    return px;
+}
+
+mgu.run({
+    start(ctx) {
+        const log = ctx.log;
+        const config = (ctx.spec && ctx.spec.config) || {};
+        const parked = require('./kit/parked').watch(ctx, log);
+        const cr = new ClusterRender('slot_probe', config.socketPath || DEFAULT_PATH);
+        let slots = { rows: [], notes: [] };
+        let statusAt = 0;
+        let wantTable = false;
+        let wantGrid = null;           // 'badge105' | 'badge103' | null
+        let tableRef = null, gridRef = null, gridOn = null;
+        const states = {};             // layer ref -> its last state (and reason)
+        const targets = {};            // target name -> its last state, holder, reason
+
+        cr.on('layer', (ref, state, reason) => { states[ref] = state + (reason ? ' (' + reason + ')' : ''); });
+        cr.on('target', (name, state, holder, reason) => { targets[name] = state + (holder ? ' by ' + holder : '') + (reason ? ' (' + reason + ')' : ''); });
+        cr.on('status', (text) => { slots = parseSlots(text); statusAt = Date.now(); });
+        cr.on('error', (e) => log.warn('slot probe: ' + (e && e.message || e)));
+        cr.connect();
+
+        const sync = () => {
+            const ok = !parked.moving();
+            // the table over the speedometer
+            if (wantTable && ok) {
+                if (tableRef === null) tableRef = cr.image({ target: 'panel', klass: 'overlay', z: 50, x: TABLE.x, y: TABLE.y, w: TABLE.w, h: TABLE.h, iw: TABLE.w, ih: TABLE.h });
+                cr.pixels(tableRef, null, tableImage(slots, new Date().toTimeString().slice(0, 8)));
+            } else if (tableRef !== null) {
+                cr.drop(tableRef); tableRef = null;
+            }
+            // the grid in a badge slot
+            if (gridRef !== null && (!ok || wantGrid !== gridOn)) { cr.drop(gridRef); gridRef = null; gridOn = null; }
+            if (ok && wantGrid && gridRef === null) {
+                gridRef = cr.image({ target: wantGrid, klass: 'content', x: 0, y: 0, w: BADGE.w, h: BADGE.h, iw: BADGE.w, ih: BADGE.h });
+                cr.pixels(gridRef, null, gridImage(wantGrid));
+                gridOn = wantGrid;
+            }
+        };
+        setInterval(() => { try { cr.status(); sync(); } catch (e) { log.warn('slot probe: ' + e.message); } }, 1000);
+
+        ctx.ui.onClick('BTN_TABLE', () => { wantTable = !wantTable; sync(); });
+        ctx.ui.onClick('BTN_B105', () => { wantGrid = wantGrid === 'badge105' ? null : 'badge105'; sync(); });
+        ctx.ui.onClick('BTN_B103', () => { wantGrid = wantGrid === 'badge103' ? null : 'badge103'; sync(); });
+        ctx.ui.onClick('BTN_OFF', () => { wantTable = false; wantGrid = null; sync(); });
+
+        // the centre screen: the whole table, and what the cluster drawings are doing
+        ctx.loop('MAIN', 2, () => {
+            const t = ctx.theme();
+            const cv = ctx.canvas(1600, 520).clear(t.bg);
+            G.frame(cv, t, ['Slot probe'], 0, [parked.moving() && { text: 'DRIVING: CLUSTER OFF' }]);
+            const age = statusAt ? Math.round((Date.now() - statusAt) / 1000) + ' s ago' : 'no answer yet';
+            cv.text('Slots the cluster reports: ' + slots.rows.length + ' (status ' + age + ')', 40, 82, 24, t.accent, { font: 'bold' });
+            const perCol = 13;
+            slots.rows.slice(0, perCol * 3).forEach((r, i) => {
+                const col = Math.floor(i / perCol), row = i % perCol;
+                cv.text(rowText(r), 40 + col * 520, 118 + row * 27, 20, r.status === 'disabled' ? t.dim : t.text, { font: 'label' });
+            });
+            const line = (s, y) => cv.text(s, 40, y, 18, t.dim, { font: 'label' });
+            line('Table on cluster: ' + (wantTable ? (tableRef !== null ? states[tableRef] || 'asked' : 'waiting (parked only)') : 'off'), 480);
+            line('Grid: ' + (wantGrid ? wantGrid + ': ' + (gridRef !== null ? states[gridRef] || 'asked' : 'waiting (parked only)') + '; target ' + (targets[wantGrid] || '?') : 'off'), 505);
+            return ctx.ui.image('MAIN_GFX', cv);
+        });
+    },
+});
+
+// for a host check of the images (node -e): the drawing, without the head unit
+module.exports = { tableImage, gridImage, parseSlots, rowText };

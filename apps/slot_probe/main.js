@@ -6,10 +6,10 @@
  * 1. The slot table: every slot the KOMBI reports to cluster-render (its status, the content in it, and how it
  *    is mapped), read with cluster-render's op status once a second. Shown on the centre screen, and, with
  *    "Table on cluster", as an image over the left gauge (cluster-render's panel target).
- * 2. The badge slot: "Grid in 0x105" / "Grid in 0x103" draws a labelled grid (scene px, 1088x240) into the
- *    top-centre slot where BMW's CarPlay turn box or the car's badge shows (cluster-render.conf badge105 /
- *    badge103). A photo shows the slot's place and size on the cluster, whether the KOMBI scales the scene into
- *    it, and whether the gauges draw over it.
+ * 2. The grids: "Next grid" steps a labelled grid (scene px) through the slots in GRIDS: the map slot 0x100
+ *    (cluster-render's map target, 1088x480), 0x101-0x104 (1088x240) and the pop-up slots 0x201/0x202
+ *    (1088x480). A photo shows each slot's place and size on the cluster, whether the KOMBI scales the
+ *    scene into it (squares stretched), and whether the gauges draw over it.
  * Both cluster drawings show only while the car is parked (kit/parked) and go when it moves.
  */
 const mgu = require('./kit/mgu');
@@ -82,7 +82,7 @@ function parseSlots(text) {
     String(text).split('\n').forEach((line) => {
         const m = ROW.exec(line.trim());
         if (m) rows.push({ slot: m[1], status: m[2], content: m[3], klass: +m[4], map: m[5] });
-        else if (/badge10[35]/.test(line)) notes.push(line.trim());
+        else if (/probe\d{3}|target map/.test(line)) notes.push(line.trim());
     });
     return { rows, notes };
 }
@@ -94,7 +94,16 @@ function rowText(r) {
 
 /* ---- the images ---- */
 const TABLE = { x: 30, y: 60, w: 640, h: 580 };   // over the speedometer, on the panel
-const BADGE = { w: 1088, h: 240 };                // cluster-render.conf badge105 / badge103 size
+// the grids, in "Next grid" order: target, slot, scene size (cluster-render.conf)
+const GRIDS = [
+    { target: 'map', slot: '0x100', w: 1088, h: 480 },
+    { target: 'probe101', slot: '0x101', w: 1088, h: 240 },
+    { target: 'probe102', slot: '0x102', w: 1088, h: 240 },
+    { target: 'probe103', slot: '0x103', w: 1088, h: 240 },
+    { target: 'probe104', slot: '0x104', w: 1088, h: 240 },
+    { target: 'probe201', slot: '0x201', w: 1088, h: 480 },
+    { target: 'probe202', slot: '0x202', w: 1088, h: 480 },
+];
 
 function tableImage(slots, stamp) {
     const { w: W, h: H } = TABLE;
@@ -113,8 +122,8 @@ function tableImage(slots, stamp) {
     return px;
 }
 
-function gridImage(name) {
-    const { w: W, h: H } = BADGE;
+function gridImage(g) {
+    const W = g.w, H = g.h, name = 'SLOT ' + g.slot;
     const px = Buffer.alloc(W * H * 4);
     fill(px, W, H, 0, 0, W, H, [10, 30, 60, 255]);
     for (let x = 0; x < W; x += 40) fill(px, W, H, x, 0, x % 120 === 0 ? 3 : 1, H, x % 120 === 0 ? [255, 210, 0, 255] : [200, 200, 200, 255]);
@@ -141,7 +150,7 @@ mgu.run({
         let slots = { rows: [], notes: [] };
         let statusAt = 0;
         let wantTable = false;
-        let wantGrid = null;           // 'badge105' | 'badge103' | null
+        let wantGrid = null;           // an entry of GRIDS, or null
         let tableRef = null, gridRef = null, gridOn = null;
         const states = {};             // layer ref -> its last state (and reason)
         const targets = {};            // target name -> its last state, holder, reason
@@ -161,10 +170,11 @@ mgu.run({
             } else if (tableRef !== null) {
                 cr.drop(tableRef); tableRef = null;
             }
-            // the grid in a badge slot
+            // the grid in one slot
             if (gridRef !== null && (!ok || wantGrid !== gridOn)) { cr.drop(gridRef); gridRef = null; gridOn = null; }
             if (ok && wantGrid && gridRef === null) {
-                gridRef = cr.image({ target: wantGrid, klass: 'content', x: 0, y: 0, w: BADGE.w, h: BADGE.h, iw: BADGE.w, ih: BADGE.h });
+                const g = wantGrid;
+                gridRef = cr.image({ target: g.target, klass: 'content', x: 0, y: 0, w: g.w, h: g.h, iw: g.w, ih: g.h });
                 cr.pixels(gridRef, null, gridImage(wantGrid));
                 gridOn = wantGrid;
             }
@@ -179,8 +189,8 @@ mgu.run({
         }, 1000);
 
         ctx.ui.onClick('BTN_TABLE', () => { wantTable = !wantTable; sync(); });
-        ctx.ui.onClick('BTN_B105', () => { wantGrid = wantGrid === 'badge105' ? null : 'badge105'; sync(); });
-        ctx.ui.onClick('BTN_B103', () => { wantGrid = wantGrid === 'badge103' ? null : 'badge103'; sync(); });
+        ctx.ui.onClick('BTN_NEXT', () => { wantGrid = GRIDS[(GRIDS.indexOf(wantGrid) + 1) % GRIDS.length]; sync(); });
+        ctx.ui.onClick('BTN_GRIDOFF', () => { wantGrid = null; sync(); });
 
         // the centre screen: the whole table, and what the cluster drawings are doing
         ctx.loop('MAIN', 2, () => {
@@ -196,7 +206,7 @@ mgu.run({
             });
             const line = (s, y) => cv.text(s, 40, y, 18, t.dim, { font: 'label' });
             line('Table on cluster: ' + (wantTable ? (tableRef !== null ? states[tableRef] || 'asked' : 'waiting (parked only)') : 'off'), 480);
-            line('Grid: ' + (wantGrid ? wantGrid + ': ' + (gridRef !== null ? states[gridRef] || 'asked' : 'waiting (parked only)') + '; target ' + (targets[wantGrid] || '?') : 'off'), 505);
+            line('Grid: ' + (wantGrid ? 'slot ' + wantGrid.slot + ' (' + wantGrid.w + 'x' + wantGrid.h + ', ' + (GRIDS.indexOf(wantGrid) + 1) + ' of ' + GRIDS.length + '): ' + (gridRef !== null ? states[gridRef] || 'asked' : 'waiting (parked only)') + '; target ' + (targets[wantGrid.target] || '?') : 'off'), 505);
             return ctx.ui.image('MAIN_GFX', cv);
         });
     },

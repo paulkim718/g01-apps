@@ -188,16 +188,19 @@ void define_keys(cld::Config *cfg)
     cfg->define("panel_size", "1920x720");
     cfg->define("panel_linger_ms", "3000");
     cfg->define("panel_take_over_stock", "0");
-    // SLOT PROBE (g01-apps, temporary: remove with apps/slot_probe): the top-centre badge / turn-box slot, 0x105
-    // or 0x103 by car, as targets the Slot Probe app draws a grid in (cluster-render.conf lists them)
-    for (const char *b : {"badge105", "badge103"}) {
-        const std::string p = b;
-        cfg->define((p + "_slot").c_str(), p == "badge105" ? "0x105" : "0x103");
-        cfg->define((p + "_content_class").c_str(), "0");
-        cfg->define((p + "_scene_id").c_str(), "0x010004f1");
-        cfg->define((p + "_size").c_str(), "1088x240");
-        cfg->define((p + "_linger_ms").c_str(), "0");
-        cfg->define((p + "_take_over_stock").c_str(), "0");
+    // SLOT PROBE (g01-apps, temporary: remove with apps/slot_probe): one target per cluster slot the Slot Probe
+    // app draws a grid in (cluster-render.conf lists them); 0x101/0x102 are BMW's, taken over while the grid is up
+    struct Probe { const char *name, *slot, *size, *take_over; };
+    for (const Probe &p : {Probe{"probe101", "0x101", "1088x240", "1"}, Probe{"probe102", "0x102", "1088x240", "1"},
+                           Probe{"probe103", "0x103", "1088x240", "0"}, Probe{"probe104", "0x104", "1088x240", "0"},
+                           Probe{"probe201", "0x201", "1088x480", "0"}, Probe{"probe202", "0x202", "1088x480", "0"}}) {
+        const std::string n = p.name;
+        cfg->define((n + "_slot").c_str(), p.slot);
+        cfg->define((n + "_content_class").c_str(), "0");
+        cfg->define((n + "_scene_id").c_str(), "0x010004f1");
+        cfg->define((n + "_size").c_str(), p.size);
+        cfg->define((n + "_linger_ms").c_str(), "0");
+        cfg->define((n + "_take_over_stock").c_str(), p.take_over);
     }
     // END SLOT PROBE
     cfg->define("hud_linger_ms", "3000");

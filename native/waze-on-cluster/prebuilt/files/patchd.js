@@ -785,6 +785,8 @@ function editState(text, known) {
     var selfstart = /selfstart:\s+SELF-START/.test(text);
     var resMatch = /res:\s+PATCHED \(IC_HIGH advertises (\d+x\d+)/.exec(text);
     var safeMatch = /res:\s+PATCHED \(IC_HIGH advertises [^,\n]*, safe (\d+x\d+) at (\d+),(\d+)\)/.exec(text);
+    /* g01-apps: the advertised physical size ("138x84"), which the app also checks */
+    var mmMatch = /res:\s+PATCHED \(IC_HIGH advertises \d+x\d+ at (\d+x\d+)mm/.exec(text);
     var resOriginal = /res:\s+ORIGINAL/.test(text);
     /* The URL edits (map URL, ShowUI URL): 'eta' (the ShowUI URL with
      * the arrival-time card), 'map' (the map URL alone, on a build
@@ -818,7 +820,7 @@ function editState(text, known) {
     }
     else if (/variant:\s+ORIGINAL/.test(text) && sinkOriginal) state = 'original';
     else state = 'unknown';
-    return { state: state, mode: mode, reason: reason, res: res, safe: safe, mapurl: mapurl, panel: variant ? variant[1].toLowerCase() : null,
+    return { state: state, mode: mode, reason: reason, res: res, safe: safe, mm: mmMatch ? mmMatch[1] : null, mapurl: mapurl, panel: variant ? variant[1].toLowerCase() : null,
              ours: !!(variant || selfstart || resMatch || sinkRedirected) };
 }
 
@@ -910,7 +912,7 @@ function readState(cb, fresh) {
         var carplay = null, binary = state;
         var pending = readPending(CP);
         if (pending) { state = 'unknown'; mode = null; reason = pending.reason; carplay = 'deferred'; }
-        var st = { state: state, panel: es.panel, mode: mode, res: res, safe: safe, mapurl: mapurl, reason: reason, carplay: carplay,
+        var st = { state: state, panel: es.panel, mode: mode, res: res, safe: safe, mm: es.mm, mapurl: mapurl, reason: reason, carplay: carplay,
                         pending: pending ? pending.action || 'apply' : null, pendingBy: pending ? pending.by : null,
                         conflict: conflict, coding: coding ? Number(coding[1]) : null, binary: binary, known: known, backup: hasBackup, restorable: restorable, recovered: recovered(TARGET),
                         otherBuild: !!other, replaced: replaced,
@@ -1186,7 +1188,7 @@ function status(extra, aaExtra, opts) {
     function done() {
         if (--left) return;
         var cpBusy = busy === 'carplay';
-        var msg = { ev: 'status', state: cpBusy ? 'busy' : st.state, panel: st.panel, mode: st.mode, res: st.res, safe: st.safe, mapurl: st.mapurl,
+        var msg = { ev: 'status', state: cpBusy ? 'busy' : st.state, panel: st.panel, mode: st.mode, res: st.res, safe: st.safe, mm: st.mm, mapurl: st.mapurl,
                     removable: !!(st.restorable || st.removable), busy: busy || (rebooting ? 'restart' : null), restart: restartMsg() };
         if (!cpBusy && st.reason) msg.reason = st.reason;
         if (!cpBusy && st.carplay) msg.carplay = st.carplay;

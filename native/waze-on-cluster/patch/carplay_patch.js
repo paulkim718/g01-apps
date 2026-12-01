@@ -148,7 +148,13 @@ var SHIPPED = {
  * from a build's stock geometry. */
 /* g01-apps: 1088x660, the map drawn full height on the panel under Cluster
  * Themes (waze-on-cluster.conf map_rect 416,0,1088,660), 1:1. */
-var RES_DEFAULT = { w: 1088, h: 660, mmw: 138, mmh: 61 };
+var RES_DEFAULT = { w: 1088, h: 660, mmw: 138, mmh: 84 };
+/* g01-apps: the physical size has to have the picture's shape, or the phone
+ * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
+ * everything 1.37x tall, the map stretched, the turn banner flat). 138x84 mm
+ * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x61 mm,
+ * are still known as ours. */
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 61]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
@@ -274,7 +280,7 @@ function resState(buf, r) {
     if (!r.ok) return { state: 'unknown', reason: r.reason };
     var g = readRes(buf, r);
     var inside = g.w > 0 && g.h > 0 && g.safew > 0 && g.safeh > 0 && g.safex + g.safew <= g.w && g.safey + g.safeh <= g.h;
-    var ours = g.mmw === RES_DEFAULT.mmw && g.mmh === RES_DEFAULT.mmh;
+    var ours = OURS_MM.some(function (m) { return g.mmw === m[0] && g.mmh === m[1]; });
     if (inside && !ours && g.mmw > 0 && g.mmh > 0) return { state: 'original', res: g };
     if (inside && ours && g.viewx === 0 && g.viewy === 0) return { state: 'patched', res: g };
     return { state: 'unknown', reason: 'resolution: geometry not recognised', res: g };

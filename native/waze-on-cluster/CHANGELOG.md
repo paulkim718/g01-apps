@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.14.31 (g01-apps): CarPlay is told 138x84 mm with the 1088x660 picture (was 138x61 mm), the picture's own shape: the phone had drawn for pixels 1.37x taller than wide, stretching the map and flattening the turn banner. Geometries this tool wrote at 138x61 mm are still known as its own. patchd's status reports the physical size (`mm`).
+
+
 0.14.30 (g01-apps): `map_rect` 416,0,1088,660 and `tex_size` 1088x660, CarPlay told 1088x660 with its safe area at 504x430+286+130: the map runs full height on the panel under Cluster Themes; without a theme the map slot shows it in its 1088x480.
 
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.6.25 (g01-apps): a CarPlay patch with another physical size than 138x84 mm (patchd's `mm`) shows Update needed, so Patch writes the corrected one.
+
+
 0.6.24 (g01-apps): Patch advertises the 1088x660 full-height map with the safe area at 286,130; earlier patches are prompted to patch again. The Store lists the app as Maps on cluster (title and description in mgu-repo.json).
 
 

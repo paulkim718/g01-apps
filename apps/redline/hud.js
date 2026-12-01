@@ -575,7 +575,9 @@ function readoutsFor(d, gb, boost, sp, o, x) {
         const b = boost, u = BOOST_UNITS[o.boostUnit] || BOOST_UNITS.bar;
         // always in the row while switched on, so it keeps its place: "--" until a reading comes (the engine unit is
         // asked only while the engine runs; the sport display's only counts once it has moved)
-        items.push({ label: u[2], value: isNum(b) ? (Math.max(0, b) * u[0]).toFixed(u[1]) : '--', tone: 'text' });
+        // (vacuum too: negative under atmospheric, 2026-12-01; never "-0.0")
+        const bv = isNum(b) ? (b * u[0]).toFixed(u[1]) : '--';
+        items.push({ label: u[2], value: /^-0(\.0+)?$/.test(bv) ? bv.slice(1) : bv, tone: 'text' });
     }
     if (o.torque && isNum(x.torque)) {
         const u = TORQUE_UNITS[o.torqueUnit] || TORQUE_UNITS.nm;

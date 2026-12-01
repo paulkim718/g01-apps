@@ -112,6 +112,8 @@ ok(!r.some((it) => it.label === 'WATER'), 'water at operating temperature is hid
     const rb = Hud.readoutsFor({ rpm: 800 }, null, null, null, bOnly, {});
     ok(rb.length === 1 && rb[0].label === 'BOOST' && rb[0].value === '--', 'boost with no reading: BOOST --');
     const rp = Hud.readoutsFor({ rpm: 800 }, null, null, null, Object.assign({}, bOnly, { boostUnit: 'psi' }), {});
+    const neg = (bar) => Hud.readoutsFor({ rpm: 800 }, null, bar, null, Object.assign({}, bOnly, { boostUnit: 'psi' }), {})[0].value;
+    ok(neg(-0.5) === '-7.3' && neg(-0.001) === '0.0' && neg(1.1) === '16.0', 'boost: vacuum negative, never -0.0 (' + [neg(-0.5), neg(-0.001), neg(1.1)] + ')');
     ok(rp.length === 1 && rp[0].label === 'BOOST PSI' && rp[0].value === '--', 'in psi too: BOOST PSI --');
     ok(Hud.readoutsFor({ rpm: 800 }, null, 0.84, null, bOnly, {})[0].value === '0.8', 'with a reading: the number');
     ok(Hud.readoutsFor({ rpm: 800 }, null, null, null, Object.assign({}, bOnly, { boost: false }), {}).length === 0, 'switched off: not in the row');

@@ -26,6 +26,7 @@ FONTDIR = os.environ.get('FONTDIR', '/usr/share/fonts/truetype/ubuntu')
 TEXT = ''.join(chr(c) for c in range(32, 127)) + '°μ│·–—…×±²³€↑↓→←✓✕'
 DIGITS = '0123456789.,:-+%°/ ' + 'kmhKMHrpmbarpsiVNCFgsxµRPDSWLOT'
 GEAR = '0123456789NRPDSM-'
+LATIN1 = ''.join(chr(c) for c in range(0xC0, 0x100))
 
 FAMILIES = {
     # family: (file, variation(wdth,wght) or None, [(size, charset)])
@@ -33,6 +34,9 @@ FAMILIES = {
     # 13 / 16 / 19: the HUD's readout labels (normal, clearer) and Ramp's list values; 15 / 18: the HUD directions'
     # street name (two lines, one); all drawn 1:1 (shrunk from a bigger size they came out soft on the glass)
     'bold':  ('Ubuntu[wdth,wght].ttf', (85, 700), [(13, TEXT), (15, TEXT), (16, TEXT), (18, TEXT), (19, TEXT), (24, TEXT), (32, TEXT), (44, TEXT), (64, TEXT)]),
+    # 15 / 18 / 20: the HUD directions' street name and distance unit, heavier than bold so they read as well as the
+    # big distance on the glass (2026-11-30); Latin-1 too, for street names in any Latin-script language
+    'heavy': ('Ubuntu[wdth,wght].ttf', (85, 800), [(15, TEXT + LATIN1), (18, TEXT + LATIN1), (20, TEXT + LATIN1)]),
     'num':   ('Ubuntu[wdth,wght].ttf', (75, 500), [(40, TEXT), (64, DIGITS), (96, DIGITS), (150, DIGITS)]),
     'light': ('Ubuntu[wdth,wght].ttf', (85, 300), [(32, TEXT), (64, TEXT), (110, DIGITS)]),
     'gear':  ('Ubuntu[wdth,wght].ttf', (75, 700), [(200, GEAR), (300, GEAR)]),

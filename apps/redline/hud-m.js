@@ -39,8 +39,9 @@ function small(cv, x, y, it, P, o, base, mode, align, vsize, fixed) {
         // label at x, value right-aligned at the row's right edge (x + w); a label too long for the room the
         // value leaves (GEARBOX 120°, BOOST in kPa) is drawn smaller, down to 8 px, rather than run into it
         const w = align, lo = { font: 'bold', spacing: 1 };
-        const ls = cv.textWidth && !fixed ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
-        cv.text(it.label, x, y, ls, lab.c, lo);
+        // fixed (Ramp's main list): the label at the value's size, on its baseline, whatever the value
+        const ls = fixed ? vs : cv.textWidth ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
+        cv.text(it.label, x, fixed ? y + 1 : y, ls, lab.c, lo);
         cv.text(it.value, x + w, y + 1, vs, toneCol(it, P, base), { align: 'right', font: 'bold' });
         return;
     }
@@ -671,9 +672,9 @@ function rampMid(max) {
  * tach picture's coordinates, centred under the gear (it runs past the picture's bottom, hence its own layer).
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
-// the main list under the gear: label and value close together (2026-11-30: 28 px narrower twice, then 10 px back so
-// BOOST keeps its size up to 99.9 psi: nothing in it changes size); the cold-start list (the glass's upper left)
-const RAMP_MAIN_W = 86, RAMP_COLD_W = 102;
+// the main list under the gear: label and value close together (2026-11-30: the label at the value's size (19), 20 px
+// between them at the widest, BOOST -14.7); the cold-start list (the glass's upper left)
+const RAMP_MAIN_W = 118, RAMP_COLD_W = 102;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)

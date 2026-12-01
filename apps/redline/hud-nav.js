@@ -461,9 +461,10 @@ function wrap(cv, s, size, w, opts, lines) {
 
 /** Text sizes: the distance (its unit smaller), the street (one line; two a little smaller when it's long). */
 const DIST = 34, UNIT = 20, ROAD = 18, ROAD2 = 15;
-const DOPTS = { font: 'bold', literal: true }, UOPTS = { font: 'bold', literal: true }, ROPTS = { font: 'label', literal: true };
+const DOPTS = { font: 'bold', literal: true }, UOPTS = { font: 'heavy', literal: true }, ROPTS = { font: 'label', literal: true };
 // the street name: bold ("then" stays in the label font)
-const SOPTS = { font: 'bold', literal: true };
+// (the street name and the unit in the heavy weight: bold read thin next to the distance on the glass, 2026-11-30)
+const SOPTS = { font: 'heavy', literal: true };
 const AW = 68, GAP = 6, TEXT_MIN = 92;
 // "then": its words, its small arrow (box, scale)
 const THEN_T = 16, THEN_A = 26, THEN_S = 0.3;

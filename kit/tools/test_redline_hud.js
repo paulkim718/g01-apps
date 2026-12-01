@@ -423,6 +423,18 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     ok(Math.abs(Object.assign(new Canvas(10, 10), { snapText: true }).textWidth('BOOST PSI', 13, { font: 'bold', spacing: 1 }) - at(0).text('BOOST PSI', 0, 15, 13, '#fff', { font: 'bold', spacing: 1 })) < 1e-9, 'text at a baked size: measured as drawn');
 }
 
+/* ---------- Show on HUD: Measure, rulers numbered along the whole scene ---------- */
+{
+    const spec2 = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')), hudSet = spec2.settings.filter((s) => s.key === 'hud')[0];
+    ok(hudSet.options.some((op) => op[0] === 'measure'), 'Show on HUD: a Measure option');
+    const mc = new Canvas(Hud.scene().w, Hud.scene().h); Hud.drawMeasurePattern(mc);
+    const lit = (x, y) => mc.d[(y * mc.w + x) * 4 + 3] > 128;
+    // the rulers reach every edge (the middle row and column lit end to end), ticks every 10 px
+    let row = 0, colN = 0; for (let x = 0; x < mc.w; x++) if (lit(x, mc.h / 2)) row++; for (let y = 0; y < mc.h; y++) if (lit(mc.w / 2, y)) colN++;
+    ok(row === mc.w && colN === mc.h, 'measure: the rulers run edge to edge (' + row + ' / ' + colN + ')');
+    ok([10, 90, 710, 790].every((x) => lit(x, mc.h / 2 - 5)), 'measure: ticks every 10 px out to the edges');
+}
+
 /* ---------- the HUD looks page has every HUD setting (Settings shows them only with "All HUD options here") ---------- */
 {
     const main = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');

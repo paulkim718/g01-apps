@@ -759,7 +759,7 @@ async function runRedline(ctx) {
             const P = studioP(), o = Hud.optsFrom(P), comfort = studio.profile !== 'sport', cmode = Hud.setupMode(settings, studio.profile);
             const modeName = studio.profile === 'hybrid' ? 'Hybrid / Electric' : 'Comfort / Eco Pro';
             studio.P = P;
-            const on = settings.get('hud') === 'on' || settings.get('hud') === 'test';
+            const on = settings.get('hud') === 'on' || settings.get('hud') === 'test' || settings.get('hud') === 'measure';
             // the live preview, twice the HUD's size, on black like the glass
             const px = 32, py = 56, f = studioFrame(now), sh = f.shake ? f.shake : [0, 0];
             cv.roundRect(24, 48, 816, 276, 12, '#000000');

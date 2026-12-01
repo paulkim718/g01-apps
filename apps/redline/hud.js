@@ -727,6 +727,39 @@ function drawTestPattern(cv) {
     cv.fillRect(SCENE_W / 2 - 1, SCENE_H / 2 - 20, 2, 40, WHITE);
 }
 
+/**
+ * The measuring pattern ("Show on HUD": Measure): to read off the glass how much of the scene it shows. A faint grid
+ * every 20 px (brighter every 100), and two rulers through the middle, numbered all the way along (the scene's own
+ * coordinates, those GLASS and the placements use): ticks every 10 px, numbers every 20 (alternating sides so they
+ * stay apart), the hundreds in yellow. The last number seen at each edge is where the glass ends there.
+ */
+function drawMeasurePattern(cv) {
+    cv.clear();
+    const W = SCENE.w, H = SCENE.h, cx = Math.round(W / 2), cy = Math.round(H / 2);
+    const col = (v) => (v % 100 === 0 ? YELLOW : WHITE);
+    for (let x = 0; x <= W; x += 20) cv.fillRect(Math.min(x, W - 1), 0, 1, H, withAlpha(WHITE, x % 100 === 0 ? 0.35 : 0.12));
+    for (let y = 0; y <= H; y += 20) cv.fillRect(0, Math.min(y, H - 1), W, 1, withAlpha(WHITE, y % 100 === 0 ? 0.35 : 0.12));
+    // across: the line, ticks up from it, numbers every 20 (multiples of 40 above, the others under)
+    cv.fillRect(0, cy - 1, W, 2, WHITE);
+    for (let x = 0; x <= W; x += 10) {
+        const len = x % 100 === 0 ? 22 : x % 20 === 0 ? 14 : 7, tx = clamp(x - 1, 0, W - 2);
+        cv.fillRect(tx, cy - len, 2, len, col(x));
+        // (none where the rulers cross: the middle is 400, 240)
+        if (x % 20 || Math.abs(x - cx) < 30) continue;
+        const above = x % 40 === 0, al = x === 0 ? 'left' : x === W ? 'right' : 'center';
+        cv.text(String(x), x, above ? cy - 28 : cy + 20, 14, col(x), { align: al, font: 'bold' });
+    }
+    // down: the line, ticks left of it, numbers every 20 (multiples of 40 left, the others right)
+    cv.fillRect(cx - 1, 0, 2, H, WHITE);
+    for (let y = 0; y <= H; y += 10) {
+        const len = y % 100 === 0 ? 22 : y % 20 === 0 ? 14 : 7, ty = clamp(y - 1, 0, H - 2);
+        cv.fillRect(cx - len, ty, len, 2, col(y));
+        if (y % 20 || Math.abs(y - cy) < 45) continue;
+        const left = y % 40 === 0, by = clamp(y + 5, 12, H - 2);
+        cv.text(String(y), left ? cx - 26 : cx + 8, by, 14, col(y), { align: left ? 'right' : 'left', font: 'bold' });
+    }
+}
+
 /** Bounding box of the pixels that differ between a and b (Uint8Arrays of w x h RGBA), or null. */
 function changedBox(a, b, w, h) {
     const A = new Uint32Array(a.buffer, a.byteOffset, w * h), B = new Uint32Array(b.buffer, b.byteOffset, w * h);
@@ -954,7 +987,7 @@ function start(ctx, src) {
             // the HUD's size (iDrive 8's is 353x203): the tach moves there with the next frame, the test pattern is drawn again
             if (useScene(cr.targets)) {
                 log.info('hud: scene ' + SCENE.w + 'x' + SCENE.h);
-                if (shown === 'test') { shown = ''; showTestPattern(); }
+                if (shown === 'test' || shown === 'measure') { const ms = shown === 'measure'; shown = ''; showTestPattern(ms); }
             }
         }));
         cr.on('disconnected', safe('disconnected', () => log.warn('hud: cluster-render went away, reconnecting')));
@@ -1006,12 +1039,20 @@ function start(ctx, src) {
         lastTarget = ''; target = null;
     });
 
-    const showTestPattern = safe('test', () => {
-        if (shown === 'test') return;
+    const showTestPattern = safe('test', (measure) => {
+        if (shown === (measure ? 'measure' : 'test')) return;
         dropLayer();
         layer = cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: SCENE.w, h: SCENE.h, fps: 1 });
         if (!layer) { log.warn('hud: test layer refused by the client'); return; }
         const cv = hudCanvas(SCENE.w, SCENE.h);
+        // Measure: the rulers alone (nothing over them)
+        if (measure) {
+            drawMeasurePattern(cv);
+            if (!cr.pixels(layer, null, asBuffer(cv.d))) log.warn('hud: measuring pattern pixels refused');
+            shown = 'measure';
+            log.info('hud: measuring pattern up');
+            return;
+        }
         drawTestPattern(cv);
         const r = rect();
         // where the size and position settings put the tach: drawn there at that size, blended over the pattern
@@ -1427,14 +1468,15 @@ function start(ctx, src) {
         if (m === 'off') { disconnect(); return; }
         connect();
         if (!cr) return;
-        if (m === 'test') showTestPattern(); else showTach();
+        if (m === 'test' || m === 'measure') showTestPattern(m === 'measure'); else showTach();
     });
 
     const HUD_KEYS = ['hud', 'hudSize', 'hudX', 'hudY', 'hudNavX', 'hudNavY', 'hudNav'];
     settings.onChange(safe('setting', (key) => {
         if (key === 'hudFps' && timer) { clearInterval(timer); timer = setInterval(tick, Math.round(1000 / fps())); log.info('hud: ' + fps() + ' fps'); return; }
-        if (HUD_KEYS.indexOf(key) < 0 && shown !== 'test') { first = true; return; }
+        if (HUD_KEYS.indexOf(key) < 0 && shown !== 'test' && shown !== 'measure') { first = true; return; }
         if (shown === 'test' && key !== 'hud') shown = '';         // redraw the pattern with the tach moved
+        if (shown === 'measure' && key !== 'hud') return;           // the rulers don't move
         apply();
     }));
     apply();
@@ -1468,6 +1510,7 @@ function start(ctx, src) {
         if (!cr || !cr.ready) return NOT_RUNNING;
         if (target && target.disabled) return 'HUD: off after display errors';
         if (m === 'test') return 'HUD: test pattern';
+        if (m === 'measure') return 'HUD: measuring rulers · read the last number at each edge';
         if (shown === 'tach' && !layer && (callGiving || Date.now() < callBackAt)) return 'HUD: giving way to the call';
         if (shown === 'tach' && !layer && navGiving) return 'HUD: giving way to BMW\'s directions';
         if (shown === 'tach' && !layer && holdOff()) return 'HUD: waits for the car to be switched on';
@@ -1505,4 +1548,4 @@ function start(ctx, src) {
 }
 
 // writeAtomic: kept here too (it moved to files.js in 2.0) for code that calls Hud.writeAtomic
-module.exports = { start, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, rampListPlaceOf, coldListPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };
+module.exports = { start, drawMeasurePattern, drawTestPattern, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, rampListPlaceOf, coldListPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };

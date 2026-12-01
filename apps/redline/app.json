@@ -2,7 +2,7 @@
   "id": "redline",
   "title": "Redline",
   "description": "Full-screen rev tach with shift lights, gear, shift scoring and cold-engine rev guard; shift times, pull per gear and kickdowns; HUD by @biscotit",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "OA97",
@@ -148,7 +148,7 @@
     }
   ],
   "settings": [
-    {"key": "hud", "label": "Show on HUD (experimental)", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"], ["test", "Test pattern"]]},
+    {"key": "hud", "label": "Show on HUD (experimental)", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"], ["test", "Test pattern"], ["measure", "Measure (rulers)"]]},
     {"key": "hudStyle", "label": "HUD layout", "type": "choice", "default": "standard", "when": {"hud": ["on", "test"]}, "options": [["standard", "Standard"], ["minimal", "Minimal (lights and gear)"], ["wings", "Split wings"], ["digital", "80s digital dash"], ["vfd", "VFD glow (teal)"], ["vector", "Vector arcade (outlines)"], ["arc", "Arc (after the F80 / F82 M3 and M4)"], ["ramp", "Ramp (after the G80 / G82 M3 and M4)"], ["dial", "Dial (after the E60 M5)"], ["pill", "Pill (a sim-racing telemetry look)"]]},
     {"key": "hudComfortMode", "label": "In Comfort / Eco Pro", "type": "choice", "default": "hide", "reset": 1, "when": {"hud": ["on", "test"]}, "options": [["same", "Same HUD as Sport"], ["own", "Its own HUD (set up on HUD looks)"], ["hide", "Don't show (BMW's own HUD)"]]},
     {"key": "hudComfortSetup", "label": "Comfort HUD setup", "type": "object", "default": {}, "hidden": true},

@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-0.14.34 (g01-apps): the map under Cluster Themes is drawn only under GT3's window and border, 524,0 872x652 (`map_rect`, `tex_size` 872x652), so BMW's cluster shows beside it; CarPlay told 872x652 at 111x83 mm (the same 7.86 px/mm), safe area 504x600 at 178,30 (the same place on the cluster).
+0.14.31 (g01-apps): the map under Cluster Themes is drawn only under GT3's window and border, 524,0 872x652 (`map_rect`, `tex_size` 872x652), so BMW's cluster shows beside it; CarPlay told 872x652 at 111x83 mm (the same 7.86 px/mm), safe area 504x600 at 178,30 (the same place on the cluster).
 
 
-0.14.33 (g01-apps): CarPlay's safe area is 504x600 at 286,30 (cluster x 702-1206, y 30-630), the height of the map under GT3 with a buffer, so the turn card sits at the top of the map. Its width and the text size are unchanged.
+0.14.31 (g01-apps): CarPlay's safe area is 504x600 at 286,30 (cluster x 702-1206, y 30-630), the height of the map under GT3 with a buffer, so the turn card sits at the top of the map. Its width and the text size are unchanged.
 
 
-0.14.32 (g01-apps): the map under Cluster Themes ends at y 652, 5 px above BMW's drive-mode text: `map_rect` 416,0,1088,652, `tex_size` 1088x652, CarPlay told 1088x652 at 138x83 mm (138x84 and 138x61 mm are still known as this tool's own).
+0.14.31 (g01-apps): the map under Cluster Themes ends at y 652, 5 px above BMW's drive-mode text: `map_rect` 416,0,1088,652, `tex_size` 1088x652, CarPlay told 1088x652 at 138x83 mm (138x84 and 138x61 mm are still known as this tool's own).
 
 
 0.14.31 (g01-apps): CarPlay is told 138x84 mm with the 1088x660 picture (was 138x61 mm), the picture's own shape: the phone had drawn for pixels 1.37x taller than wide, stretching the map and flattening the turn banner. Geometries this tool wrote at 138x61 mm are still known as its own. patchd's status reports the physical size (`mm`).

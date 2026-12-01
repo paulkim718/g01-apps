@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-0.6.28 (g01-apps): Patch writes 872x652 at 111x83 mm with the safe area at 178,30; earlier patches are prompted to patch again.
+0.6.25 (g01-apps): Patch writes 872x652 at 111x83 mm with the safe area at 178,30; earlier patches are prompted to patch again.
 
 
-0.6.27 (g01-apps): Patch writes the safe area 504x600 at 286,30; earlier patches are prompted to patch again.
+0.6.25 (g01-apps): Patch writes the safe area 504x600 at 286,30; earlier patches are prompted to patch again.
 
 
-0.6.26 (g01-apps): Patch writes the 1088x652 map at 138x83 mm; earlier patches are prompted to patch again.
+0.6.25 (g01-apps): Patch writes the 1088x652 map at 138x83 mm; earlier patches are prompted to patch again.
 
 
 0.6.25 (g01-apps): a CarPlay patch with another physical size than 138x84 mm (patchd's `mm`) shows Update needed, so Patch writes the corrected one.

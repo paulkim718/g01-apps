@@ -323,6 +323,9 @@ uniform vec2 u_size;
 uniform vec4 u_bg;
 uniform vec4 u_hole;
 uniform float u_holeR;
+// g01-apps: the hole's top edge as a curve, y = top + rise * ((x - cx) / half)^2 in layer px (u_holeTop cx, half,
+// top, rise; half 0 = the straight top), for a map window that follows the cluster's hood. Kept small for mediump.
+uniform vec4 u_holeTop;
 uniform float u_n;
 uniform vec4 u_box[12];
 uniform vec4 u_boxStyle[12];
@@ -346,7 +349,14 @@ vec4 over(vec4 top, vec4 under) {           // straight-alpha "top over under"
 void main() {
     vec2 p = v_uv * u_size;
     vec4 c = u_bg;
-    if (u_hole.z > 0.0) c.a *= clamp(sdBox(p, u_hole, u_holeR) + 0.5, 0.0, 1.0);
+    if (u_hole.z > 0.0) {
+        float d = sdBox(p, u_hole, u_holeR);
+        if (u_holeTop.y > 0.0) {
+            float u = (p.x - u_holeTop.x) / u_holeTop.y;
+            d = max(d, u_holeTop.z + u_holeTop.w * u * u - p.y);   // above the curve: outside the hole
+        }
+        c.a *= clamp(d + 0.5, 0.0, 1.0);
+    }
     for (int i = 0; i < 12; i++) {
         if (float(i) >= u_n) break;
         vec4 b = u_box[i];

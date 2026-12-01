@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.14.33 (g01-apps): CarPlay's safe area is 504x600 at 286,30 (cluster x 702-1206, y 30-630), the height of the map under GT3 with a buffer, so the turn card sits at the top of the map. Its width and the text size are unchanged.
+
+
 0.14.32 (g01-apps): the map under Cluster Themes ends at y 652, 5 px above BMW's drive-mode text: `map_rect` 416,0,1088,652, `tex_size` 1088x652, CarPlay told 1088x652 at 138x83 mm (138x84 and 138x61 mm are still known as this tool's own).
 
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.6.27 (g01-apps): Patch writes the safe area 504x600 at 286,30; earlier patches are prompted to patch again.
+
+
 0.6.26 (g01-apps): Patch writes the 1088x652 map at 138x83 mm; earlier patches are prompted to patch again.
 
 

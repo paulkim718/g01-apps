@@ -103,7 +103,7 @@ const RESTART_FAILED = { refused: 'not accepted', stayed: 'the head unit stayed 
 const SIZE = '1088x652';   /* g01-apps: the full-height panel map (carplay_patch.js RES_DEFAULT) */
 /* The safe area CarPlay's Patch button writes: where the phone keeps its guidance UI,
  * inside the part of the map the gauges leave visible. */
-const SAFE = '504x430+286+130';   /* g01-apps: the raised safe area, at the same place on the cluster (carplay_patch.js SAFE_DEFAULT) */
+const SAFE = '504x600+286+30';   /* g01-apps: the map's height under GT3, with a buffer (carplay_patch.js SAFE_DEFAULT) */
 /* g01-apps: the physical size the Patch button writes with SIZE (carplay_patch.js RES_DEFAULT); a
  * patchd that reports it ("mm") and another one is outdated */
 const MM = '138x83';

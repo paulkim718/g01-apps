@@ -60,6 +60,8 @@
  *             optional see-through "hole": [x, y, w, h] in target px, cut only while the bool setting
  *             "holeWhen" is on (true: always; the cluster's map window), shrunk by "holeInset" px on every side (6) with
  *             "holeRadius" px corners (28), so BMW's own cluster doesn't peek out at the window's corners.
+ *             boxes also take "holeTop" { cx, half, y, rise } (g01-apps): the hole's top edge curved, y = y + rise *
+ *             ((x - cx) / half)^2 in target px, e.g. to follow the cluster's hood (shared/visible.js HOOD).
  *             Opaque fill hides BMW's gauges under it.
  *   box       effect layer; a framed box: "fill" and "line" roles, "border" px, "radius" px, and a
  *             header strip "head" px tall in role "headColor" (its label is a text widget on top)
@@ -1607,6 +1609,7 @@ class HudApp {
             c.uniform(ref, 'u_bg', rgba(color(t, w.color || 'bg')));
             c.uniform(ref, 'u_hole', this._hole(w));
             c.uniform(ref, 'u_holeR', [this._holeRadius(w)]);
+            c.uniform(ref, 'u_holeTop', this._holeTop(w));
             c.uniform(ref, 'u_n', [list.length]);
             c.uniform(ref, 'u_box', rects, { type: 'vec4' });
             c.uniform(ref, 'u_boxStyle', styles, { type: 'vec4' });
@@ -1655,6 +1658,14 @@ class HudApp {
     }
 
     _holeRadius(w) { return isNum(w.holeRadius) ? w.holeRadius : 28; }
+
+    /** g01-apps: a boxes widget's curved hole top, "holeTop" { cx, half, y, rise } in target px (y = y + rise *
+     *  ((x - cx) / half)^2), in layer px for u_holeTop; [0, 0, 0, 0] (a straight top) without one. */
+    _holeTop(w) {
+        const t = w.holeTop;
+        if (!t || !isNum(t.cx) || !isNum(t.half) || !(t.half > 0) || !isNum(t.y)) return [0, 0, 0, 0];
+        return [t.cx - w.x, t.half, t.y - w.y, isNum(t.rise) ? t.rise : 0];
+    }
 
     _tick() {
         const now = Date.now();

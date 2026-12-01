@@ -161,11 +161,12 @@ var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 84], [138, 61]];
  * below the native model badge. Other --res sizes scale it. The
  * safe area 0.10.6 wrote (476x306 at 306,72) reads as patched, and the patch
  * rewrites it. */
-/* g01-apps: the raised safe area (504x430, its top 10 px below the top of
- * the 1088x480 map area, which sits at panel y 120) at the same place on the
- * cluster in the 1088x652 frame drawn from panel y 0: CarPlay's banner and
- * the map's centre stay where they were. */
-var SAFE_DEFAULT = { x: 286, y: 130, w: 504, h: 430 };
+/* g01-apps: the safe area spans the map's height under Cluster Themes' GT3: the
+ * 1088x652 picture at panel 416,0 shows from GT3's curved top (y 12 at the
+ * centre, about 19 at the safe area's sides) to y 642 (its 10 px border above
+ * y 652); 504x600 at 286,30 (cluster x 702-1206, y 30-630) keeps 12 px or more
+ * from both, so CarPlay's turn card sits at the top of the map. */
+var SAFE_DEFAULT = { x: 286, y: 30, w: 504, h: 600 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

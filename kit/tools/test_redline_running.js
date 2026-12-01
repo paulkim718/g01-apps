@@ -58,11 +58,14 @@ const log = { info() {}, warn() {}, error() {} };
     for (const st of ['standard', 'minimal', 'wings', 'digital', 'vfd', 'vector', 'tyres', 'ramp', 'dial', 'pill', 'arc']) {
         settings.set('hudStyle', st); rpm = 6400; await sleep(120);
         // Ramp: the boost bar over its lights is a layer of its own, just above the tach (dropped again on the next layout)
-        const want = st === 'ramp' ? 2 : 1;
-        ok(cr.of('image').length === want && cr.of('effect').length === 0, st + ': the picture' + (want > 1 ? ' and the boost bar' : '') + ', no shader (' + cr.of('image').length + ' images)');
-        if (st === 'ramp') {
-            const ls = cr.of('image').map((r) => cr.layers[r]), t = ls.filter((l) => l.iw === 400)[0], b = ls.filter((l) => l.iw !== 400)[0];
-            ok(t && b && b.target === 'hud' && b.klass === 'overlay' && b.y + b.h <= t.y + 3 && b.y < t.y, 'ramp: the boost bar just above the tach (' + (b && [b.x, b.y, b.w, b.h].join(',')) + ')');
+        // Ramp: the boost bar over its lights and the readout list under the gear are layers of their own (the
+        // cold-start list too while it has rows); all dropped again on the next layout
+        const imgs = cr.of('image').map((r) => cr.layers[r]);
+        if (st !== 'ramp') ok(imgs.length === 1 && cr.of('effect').length === 0, st + ': the picture, no shader (' + imgs.length + ' images)');
+        else {
+            const t = imgs.filter((l) => l.iw === 400)[0], b = imgs.filter((l) => l.iw === 254)[0], lists = imgs.filter((l) => l.iw === 136);
+            ok(cr.of('effect').length === 0 && t && b && b.target === 'hud' && b.klass === 'overlay' && b.y + b.h <= t.y + 3 && b.y < t.y, 'ramp: the boost bar just above the tach (' + (b && [b.x, b.y, b.w, b.h].join(',')) + ')');
+            ok(lists.length >= 1 && lists.every((l) => l.target === 'hud' && l.klass === 'overlay') && lists.some((l) => l.y > t.y + 90), 'ramp: the readout list under the gear (' + lists.map((l) => [l.x, l.y].join(',')).join(' ') + ')');
         }
     }
     // the revs move the picture

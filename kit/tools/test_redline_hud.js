@@ -365,7 +365,7 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     ok(unlit === 0, 'boost bar: full, it covers every pixel of the old outlines (' + unlit + ' not)');
 }
 
-/* ---------- Ramp's list: its right edge on the rail's end; the labels drawn 1:1 from the bold atlas ---------- */
+/* ---------- Ramp: the gear centred, the readout lists in layers of their own; the labels drawn 1:1 ---------- */
 {
     const fs2 = require('fs'), defs = {};
     JSON.parse(fs2.readFileSync(path.join(APP, 'app.json'), 'utf8')).settings.forEach((s) => { if (s.key) defs[s.key] = s.default; });
@@ -375,8 +375,30 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const right = (c, y0, y1) => { let m = -1; for (let y = y0; y < y1; y++) for (let x = 0; x < Draw.IW; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) m = Math.max(m, x); return m; };
     const c = new Canvas(Draw.IW, Draw.IH); c.snapText = true; Draw.drawLayer(c, f, 'bg'); Draw.drawLayer(c, f, 'fg');
     // the scale's last number (the 8) under the rail's end: rows 34..50, right of x 340
-    const eight = (() => { let m = -1; for (let y = 34; y < 50; y++) for (let x = 340; x < Draw.IW; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) m = Math.max(m, x); return m; })(), list = right(c, 55, 130);
-    ok(f.readouts.length === 4 && list === eight, 'ramp: the list right-aligned with the scale\'s 8 (' + list + ' / ' + eight + ')');
+    const M = require(path.join(APP, 'hud-m'));
+    // the tach picture holds no readouts now: nothing right of the gear under the rail
+    ok(right(c, 55, 130) < M.rampMid(8000) + 40, 'ramp: no readouts in the tach picture (' + right(c, 55, 130) + ')');
+    // the gear centred on the tach as drawn (the 0's left edge to the 8's right edge)
+    let lo = 999, hi = -1; for (let y = 0; y < 50; y++) for (let x = 0; x < Draw.IW; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+    for (let y = 70; y < 90; y++) for (let x = 0; x < 60; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 40) lo = Math.min(lo, x);
+    let gl = 999, gr = -1; for (let y = 60; y < 92; y++) for (let x = 120; x < 300; x++) if (c.d[(y * Draw.IW + x) * 4 + 3] > 128) { gl = Math.min(gl, x); gr = Math.max(gr, x); }
+    // (the M beside the gear: its ink right of the gear's; the gear's own middle from the left edge and its width at 27 px)
+    ok(Math.abs(M.rampMid(8000) - (lo + hi + 1) / 2) <= 1 && Math.abs(gl + 15 - M.rampMid(8000)) <= 2, 'ramp: the gear centred on the tach (' + [lo, hi, M.rampMid(8000), gl, gr].join(' ') + ')');
+    // the two lists: the main one (boost first, then rpm) centred under the gear, the cold-start one in the glass's upper left
+    const set = { get: (k) => defs[k] }, t = Hud.placeOf(set), L = Hud.rampListPlaceOf(t, 8000), C = Hud.coldListPlaceOf();
+    const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
+    ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,OIL,WATER,GEARBOX', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
+    ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000))) <= 1 && L.y > t.y + (M.RP.y0 + 18) && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
+    ok(C.x === Hud.GLASS.x + 8 && C.y === Hud.GLASS.y + 8, 'ramp: the cold-start list in the glass\'s upper left (' + JSON.stringify(C) + ')');
+    const bb = Hud.boostBarPlaceOf(t);
+    ok(C.x + C.w <= bb.x || C.y + C.h <= bb.y, 'ramp: the cold-start list clear of the boost bar');
+    // the tyre widget: its top level with the gear's, its ink right of the main list; the directions where they were
+    const ty = Hud.navPlaceOf(set, 8000, true), nv = Hud.navPlaceOf(set, 8000);
+    const T = require(path.join(APP, 'hud-tyres')), N = require(path.join(APP, 'hud-nav')), tc = new Canvas(N.NW, N.NH);
+    T.drawWidget(tc, T.SAMPLE, T.widgetOf(set), 'colour');
+    let ink = 999; for (let y = 0; y < N.NH; y++) for (let x = 0; x < N.NW; x++) if (tc.d[(y * N.NW + x) * 4 + 3] > 20) ink = Math.min(ink, x);
+    ok(Math.abs(ty.y - (t.y + M.RP.y0 + 18 - 27)) <= 1 && ty.x + ink >= L.x + L.w + 10, 'ramp: the tyre widget level with the gear, right of the main list (' + JSON.stringify(ty) + ', ink from ' + (ty.x + ink) + ')');
+    ok(nv.y === t.y + t.h + 25, 'ramp: the directions 25 px under the tach, as before');
     const fonts = require(path.join(ROOT, 'kit', 'runtime', 'fonts'));
     ok([13, 16, 19].every((sz) => fonts.get('bold', sz, 'OIL').size === sz), 'labels (13, 16) and list values (19): baked at their size, drawn 1:1');
     // drawn 1:1, each glyph on a whole pixel: the same text at x and x + 0.4 is the same pixels moved by 0 or 1
@@ -571,19 +593,20 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
             return low;
         };
         // the line only parts the gear from a readout: Gear off, or nothing under the gear, leaves no line
+        // no line under the gear any more (the readouts are a list of their own under it)
+        const gm = require(path.join(APP, 'hud-m')).rampMid(8000);
         const lineAt = (gear, ro) => {
             const fr = frame('auto'); fr.opts = Object.assign({}, fr.opts, { gear: gear }); fr.readouts = ro;
             const cv = new Canvas(Draw.IW, Draw.IH); Draw.drawLayer(cv, fr);
-            let n = 0; for (let x = 66; x < 92; x++) if (cv.d[(95 * cv.w + x) * 4 + 3] > 128) n++;
+            let n = 0; for (let y = 91; y < 100; y++) for (let x = gm - 50; x < gm + 34; x++) if (cv.d[(y * cv.w + x) * 4 + 3] > 128) n++;
             return n;
         };
         const kmh = [{ label: 'km/h', value: '42', tone: 'text' }];
-        ok(lineAt(true, kmh) > 20 && lineAt(false, kmh) === 0 && lineAt(true, []) === 0,
-            'ramp: the line under the gear only with a gear and a readout (' + [lineAt(true, kmh), lineAt(false, kmh), lineAt(true, [])].join(' / ') + ')');
+        ok(lineAt(true, kmh) === 0 && lineAt(false, kmh) === 0, 'ramp: no line under the gear (' + [lineAt(true, kmh), lineAt(false, kmh)].join(' / ') + ')');
         const zero = foot('auto', 30, 46, 70, 100);
         ['auto', 'ubuntu', 'barlow'].forEach((font) => {
-            const g = foot(font, 100, 126, 50, 94), line = foot(font, 70, 90, 91, 100);
-            ok(Math.abs(g - zero) <= 1 && line - g >= 3, 'ramp: gear in ' + font + ' ends level with the 0 (' + g + ' / ' + zero + '), clear of the line (' + line + ')');
+            const g = foot(font, gm - 13, gm + 13, 50, 94);
+            ok(Math.abs(g - zero) <= 1, 'ramp: gear in ' + font + ' ends level with the 0 (' + g + ' / ' + zero + ')');
         });
     }
     // placement and the windshield's window
@@ -686,7 +709,10 @@ const labels = (items) => items.map((r) => r.label).join(',');
         // the ramp draws the power bar under its band: it takes no place in the list of four
         const four = Object.assign({}, Hud.optsFrom(st({ hudShowHvBar: true, hudHybridSeen: true, hudShowTorque: true, hudTempsMode: 'always' })));
         const row = (style) => Hud.readoutsFor({ rpm: 3000, oil: 95, coolant: 90 }, 80, 1.1, null, Object.assign({}, four, { style: style }), { torque: 200, hvKw: -9 });
-        ok(['ramp', 'arc', 'dial', 'standard', 'vector', 'digital', 'vfd'].every((st) => row(st).length === 5 && row(st).some((i) => i.bar)) && row('wings').length === 4, 'the power bar along the gauge, on top of four readouts (Split wings: no meter, it counts as one)');
+        ok(['arc', 'dial', 'standard', 'vector', 'digital', 'vfd'].every((st) => row(st).length === 5 && row(st).some((i) => i.bar)) && row('wings').length === 4, 'the power bar along the gauge, on top of four readouts (Split wings: no meter, it counts as one)');
+        // Ramp: two lists of up to four each (the main one and the cold-start one), the power bar on top
+        const rr = row('ramp');
+        ok(rr.some((i) => i.bar) && rr.filter((i) => !i.bar && !i.coldStart).length <= 4 && rr.filter((i) => i.coldStart).length <= 4 && rr.filter((i) => i.coldStart).length === 3, 'ramp: the power bar, the main list and all three temperatures (' + rr.map((i) => i.label).join() + ')');
         ['hudShowFuel', 'hudShowHvBar'].forEach((k) => ok(Hud.PROFILE_KEYS.indexOf(k) >= 0, k + ' is a profile key'));
     }
     ok(spec.signals['de.bmw.infotainment.vehicle.CDS'].statusBattery2 === 'rs', 'CDS.statusBattery2 subscribed');

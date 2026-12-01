@@ -170,6 +170,16 @@ function boostBarPlaceOf(t) {
     const B = HudM.BOOST_BAR.rect, k = t.w / IW;
     return { x: Math.round(t.x + B.x * k), y: Math.round(t.y + B.y * k), w: Math.round(B.w * k), h: Math.round(B.h * k) };
 }
+/** Ramp's main readout list (hud-m rampListRect) for the tach at t: centred under the gear, scaled with the tach. */
+function rampListPlaceOf(t, maxRpm) {
+    const B = HudM.rampListRect(isNum(maxRpm) && maxRpm > 0 ? maxRpm : 8000), k = t.w / IW;
+    return { x: Math.round(t.x + B.x * k), y: Math.round(t.y + B.y * k), w: Math.round(B.w * k), h: Math.round(B.h * k) };
+}
+/** Ramp's cold-start list: the glass's upper left corner, 1:1. */
+function coldListPlaceOf() {
+    const G = SCENE.glass;
+    return { x: G.x + COLD_LIST_IN, y: G.y + COLD_LIST_IN, w: HudM.RAMP_LIST_W + 2 * HudM.RAMP_LIST_PAD, h: HudM.RAMP_LIST_H };
+}
 /** The boost bar over Ramp's shift lights: the Ramp layout and its setting on (the default). */
 function boostBarOn(settings) { return settings.get('hudStyle') === 'ramp' && settings.get('hudBoostBar') !== false; }
 // "Boost bar full at" (psi) in bar
@@ -190,6 +200,20 @@ const NAV_SHIFT = 60;
 const NAV_RAMP_GAP = 25;
 // (drawNav right-aligned keeps 2 px in from its box's right edge)
 const NAV_RIGHT_PAD = 2;
+// Ramp: the cold-start list this far in from the glass's upper left corner; the tyre widget's ink this far right of the
+// main list (its top level with the gear's)
+const COLD_LIST_IN = 8, TYRES_GAP = 12;
+// the tyre widget's ink: from this x in its picture (measured once, from its sample)
+let tyreInkX = null;
+function tyreInkLeft(settings) {
+    if (tyreInkX === null) {
+        const c = new Canvas(HudNav.NW, HudNav.NH);
+        HudTyres.drawWidget(c, HudTyres.SAMPLE, HudTyres.widgetOf(settings), 'colour');
+        tyreInkX = HudNav.NW;
+        for (let y = 0; y < HudNav.NH; y++) for (let x = 0; x < HudNav.NW; x++) if (c.d[(y * HudNav.NW + x) * 4 + 3] > 20) tyreInkX = Math.min(tyreInkX, x);
+    }
+    return tyreInkX;
+}
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
@@ -231,10 +255,15 @@ const overlapOf = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.ma
  * that's clear of it and on the glass: above it, then the glass's bottom right corner, right of the tach, left of
  * it; then one only clear of it; with nowhere clear, the place that covers least of it.
  */
-function navPlaceOf(settings, maxRpm) {
+function navPlaceOf(settings, maxRpm, tyres) {
     const w = HudNav.NW, h = HudNav.NH, t = placeOf(settings), ramp = settings.get('hudStyle') === 'ramp';
     const dx = clamp(Number(settings.get('hudNavX')) || 0, -400, 400), dy = clamp(Number(settings.get('hudNavY')) || 0, -200, 100);
     const at = (x, y) => ({ x: clamp(Math.round(x), 0, SCENE.w - w), y: clamp(Math.round(y), 0, SCENE.h - h), w: w, h: h });
+    // Ramp's tyre widget: its top level with the gear's, its ink TYRES_GAP right of the main list
+    if (ramp && tyres) {
+        const k = t.w / IW, L = rampListPlaceOf(t, maxRpm), gearTop = t.y + (HudM.RP.y0 + 18 - 27) * k;
+        return at(L.x + L.w + TYRES_GAP - tyreInkLeft(settings) + dx, gearTop + dy);
+    }
     // the spot is picked without the user's offsets, which then move it from there (moved into the tach on
     // purpose: left there, rather than jumping elsewhere)
     // (the spots kept NAV_GAP in from the scene's edges; whether they're on the glass is checked below)
@@ -552,7 +581,8 @@ function readoutsFor(d, gb, boost, sp, o, x) {
         const g = Math.sqrt(Math.pow(x.gLat || 0, 2) + Math.pow(x.gLong || 0, 2));
         items.push({ label: 'G', value: roundTo(g, 0.05).toFixed(2), tone: 'text' });
     }
-    if (o.limit && sp && sp.cold) items.push({ label: 'LIMIT', value: String(sp.rpm), tone: 'cold' });
+    // (LIMIT and the temperatures: cold-start readouts, Ramp's list in the glass's upper left)
+    if (o.limit && sp && sp.cold) items.push({ label: 'LIMIT', value: String(sp.rpm), tone: 'cold', coldStart: true });
     // knock: the ignition retard knock control takes, only while it takes some (0.75 degrees and up)
     if (o.knock && isNum(x.knock) && x.knock >= 0.75) items.push({ label: 'KNOCK', value: x.knock.toFixed(1) + '°', tone: x.knock >= 2.25 ? 'hot' : 'warm' });
     // fuel use (fuel.js): per 100 km / mpg / km per litre while moving, per hour under 5 km/h
@@ -565,7 +595,7 @@ function readoutsFor(d, gb, boost, sp, o, x) {
         // the bands are in °C whatever is shown
         const tone = v < lim.cold ? 'cold' : lim.warmOil && v < o.warmOil ? 'warm' : v > lim.hot ? 'hot' : 'text';
         if (o.smartTemps && tone === 'text') return;
-        items.push({ label: t[0], value: Math.round(o.fahrenheit ? v * 9 / 5 + 32 : v) + '°', tone: tone });
+        items.push({ label: t[0], value: Math.round(o.fahrenheit ? v * 9 / 5 + 32 : v) + '°', tone: tone, coldStart: true });
     });
     // outside: blue at 3 °C and below (ice is possible)
     if (o.outside && isNum(x.outside)) items.push({ label: 'OUTSIDE', value: Math.round(o.fahrenheit ? x.outside * 9 / 5 + 32 : x.outside) + '°', tone: x.outside <= 3 ? 'cold' : 'text' });
@@ -577,13 +607,23 @@ function readoutsFor(d, gb, boost, sp, o, x) {
     // (the layouts that draw the power bar along their own gauge, not in the row: it takes no place there)
     const free = METER_STYLES.indexOf(o.style) >= 0 ? items.filter((it) => it.bar).length : 0;
     const keep = (it) => free && it.bar;
-    while (items.length - free > MAX_READOUTS) {
-        let i = items.length - 1, last = -1;
-        for (let j = items.length - 1; j >= 0 && last < 0; j--) if (!keep(items[j])) last = j;
-        while (i >= 0 && (items[i].tone !== 'text' || keep(items[i]))) i--;
-        items.splice(i >= 0 ? i : last, 1);
+    const trim = (items) => {
+        while (items.length - free > MAX_READOUTS) {
+            let i = items.length - 1, last = -1;
+            for (let j = items.length - 1; j >= 0 && last < 0; j--) if (!keep(items[j])) last = j;
+            while (i >= 0 && (items[i].tone !== 'text' || keep(items[i]))) i--;
+            items.splice(i >= 0 ? i : last, 1);
+        }
+        return items;
+    };
+    // Ramp: two lists, each up to four: the main one (boost first, then rpm) and the cold-start one
+    if (o.style === 'ramp') {
+        const main = items.filter((it) => !it.coldStart), cold = items.filter((it) => it.coldStart);
+        const b = main.findIndex((it) => /^BOOST/.test(it.label)), r = main.findIndex((it) => /^K?RPM$/.test(it.label));
+        if (b > r && r >= 0) main.splice(r, 0, main.splice(b, 1)[0]);
+        return trim(main).concat(trim(cold));
     }
-    return items;
+    return trim(items);
 }
 
 /**
@@ -818,12 +858,15 @@ function start(ctx, src) {
         return HudTyres.widgetShows(w, ty) ? { ty: ty, w: w } : null;
     };
     const drawNavLayer = (m, tv) => {
+        const was = corner;
         corner = m ? 'nav' : tv ? 'tyres' : '';
+        // (Ramp: the tyre widget has a place of its own, so the layer moves when it switches with the directions)
+        if (navLayer && corner && was && corner !== was) { cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres')); navFirst = true; }
         if (m) navShownAt = monoMs();
         if (!m && !tv) { dropNav(); return; }
         if (!navLayer) {
             if (monoMs() - navFailedAt < NAV_RETRY_MS) return;
-            const r = navPlaceOf(placeView(), src.maxRpm());
+            const r = navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres');
             navLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: HudNav.NW, ih: HudNav.NH, fps: 5, sampling: 'bilinear' });
             if (!navLayer) { if (!navRefusedLogged) { navRefusedLogged = true; log.warn('hud: directions layer refused by the client'); } return; }
             navRefusedLogged = false;
@@ -870,6 +913,43 @@ function start(ctx, src) {
         if (cr.pixels(bbLayer, null, asBuffer(bbCur.d))) bbLast = key;
     };
 
+    /*
+     * Ramp's readout lists (hud-m.js drawRampList), each its own image layer: the main one under the gear (at the
+     * tach's scale, moved with it), the cold-start one (LIMIT, the temperatures) in the glass's upper left. Made while
+     * the tach shows on Ramp and the list has rows, redrawn when a row changes.
+     */
+    const listLayer = (name, placeOf) => {
+        const W = HudM.RAMP_LIST_W + 2 * HudM.RAMP_LIST_PAD, H = HudM.RAMP_LIST_H;
+        const L = { ref: 0, cur: null, last: '', failedAt: -Infinity, refusedLogged: false };
+        L.drop = () => { if (cr && L.ref) cr.drop(L.ref); L.ref = 0; L.last = ''; };
+        L.failed = (why) => { log.warn('hud: ' + name + ' layer ' + why + ', made again in ' + NAV_RETRY_MS / 1000 + ' s'); L.drop(); L.failedAt = monoMs(); };
+        L.draw = (items, o) => {
+            if (!items || !items.length) { L.drop(); return; }
+            if (!L.ref) {
+                if (monoMs() - L.failedAt < NAV_RETRY_MS) return;
+                const r = placeOf();
+                L.ref = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: W, ih: H, fps: 10, sampling: 'bilinear' });
+                if (!L.ref) { if (!L.refusedLogged) { L.refusedLogged = true; log.warn('hud: ' + name + ' layer refused by the client'); } return; }
+                L.refusedLogged = false;
+                L.cur = hudCanvas(W, H); L.last = '';
+            }
+            const key = items.map((it) => it.label + '=' + it.value + '/' + it.tone).join('|') + '|' + o.palette + '|' + o.labels;
+            if (key === L.last) return;
+            L.cur.clear();
+            HudM.drawRampList(L.cur, items, Draw.PALETTES[o.palette] || Draw.PALETTES.colour, o);
+            if (cr.pixels(L.ref, null, asBuffer(L.cur.d))) L.last = key;
+        };
+        return L;
+    };
+    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()));
+    const coldList = listLayer('cold-start readouts', () => coldListPlaceOf());
+    const drawLists = (f) => {
+        if (!f || !f.opts || f.opts.style !== 'ramp') { mainList.drop(); coldList.drop(); return; }
+        const items = (f.readouts || []).filter((it) => !it.bar);
+        mainList.draw(items.filter((it) => !it.coldStart), f.opts);
+        coldList.draw(items.filter((it) => it.coldStart), f.opts);
+    };
+
     const connect = safe('connect', () => {
         if (cr) return;
         if (!ClusterRender) { log.warn('hud: cluster_render_client.js is missing from the app'); return; }
@@ -896,6 +976,8 @@ function start(ctx, src) {
         cr.on('layer', safe('layer', (ref, state, reason) => {
             if (ref === layer) log.info('hud: layer ' + state + (reason ? ' (' + reason + ')' : ''));
             else if (bbLayer && ref === bbLayer) { if (state === 'error') bbFailed('failed'); }
+            else if (mainList.ref && ref === mainList.ref) { if (state === 'error') mainList.failed('failed'); }
+            else if (coldList.ref && ref === coldList.ref) { if (state === 'error') coldList.failed('failed'); }
             else if (navLayer && ref === navLayer) {
                 log.info('hud: directions layer ' + state + (reason ? ' (' + reason + ')' : ''));
                 if (state === 'error') navFailed('failed');
@@ -905,6 +987,8 @@ function start(ctx, src) {
             log.warn('hud: refused ' + op + ' ' + ref + ': ' + reason);
             if (navLayer && ref === navLayer) navFailed('refused');
             if (bbLayer && ref === bbLayer) bbFailed('refused');
+            if (mainList.ref && ref === mainList.ref) mainList.failed('refused');
+            if (coldList.ref && ref === coldList.ref) coldList.failed('refused');
         }));
         cr.connect();
         log.info('hud: connecting to cluster-render');
@@ -920,7 +1004,7 @@ function start(ctx, src) {
     };
     const stopTimer = () => { if (timer) clearInterval(timer); timer = null; stopReads(); };
 
-    const dropLayer = safe('drop', () => { stopTimer(); dropNav(); dropBb(); if (cr && layer) cr.drop(layer); layer = 0; shown = ''; hiddenLogged = false; navGiving = false; });
+    const dropLayer = safe('drop', () => { stopTimer(); dropNav(); dropBb(); mainList.drop(); coldList.drop(); if (cr && layer) cr.drop(layer); layer = 0; shown = ''; hiddenLogged = false; navGiving = false; });
 
     const disconnect = safe('disconnect', () => {
         dropLayer();
@@ -943,21 +1027,33 @@ function start(ctx, src) {
         // where the directions go (setting "Directions"): a sample turn at 100 %, its frame at any size; the tyre
         // widget's sample there when the directions are off and the widget isn't (on a car that sends tyres)
         const tw = HudTyres.widgetOf(settings), tyresOn = tw.show !== 'off' && settings.get('hudTyresSeen') === true;
-        if (navModeOf(settings) !== 'off' || tyresOn) {
-            const nr = navPlaceOf(placeView(), src.maxRpm());
+        // (Ramp: the tyre widget has its own place, level with the gear: both samples show)
+        const navOn = navModeOf(settings) !== 'off', rampTy = placeView().get('hudStyle') === 'ramp';
+        [[navOn, false], [tyresOn && (rampTy || !navOn), rampTy]].forEach((w) => {
+            if (!w[0]) return;
+            const nr = navPlaceOf(placeView(), src.maxRpm(), w[1]);
             cv.strokeRoundRect(nr.x, nr.y, nr.w, nr.h, 6, 1, withAlpha(CYAN, 0.6));
             if (nr.w === HudNav.NW) {
                 const t = hudCanvas(HudNav.NW, HudNav.NH);
-                if (navModeOf(settings) !== 'off') HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: navAlignOf(placeView()) }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
+                if (navOn && !w[1] && (rampTy || navOn)) HudNav.drawNav(t, HudNav.SAMPLE, { palette: 'colour', align: navAlignOf(placeView()) }); else HudTyres.drawWidget(t, HudTyres.SAMPLE, tw, 'colour');
                 cv.blit(t, nr.x, nr.y);
             }
-        }
+        });
         // Ramp's boost bar over the tach (a sample at 1.1 bar), at its place and size
         const so = optsNow();
         if (so.boostBar) {
             const br = boostBarPlaceOf(r), bt = hudCanvas(HudM.BOOST_BAR.rect.w, HudM.BOOST_BAR.rect.h);
             HudM.drawBoostBar(bt, { v: 1.1, min: so.boostMin, max: so.boostMax });
             if (br.w === bt.w) cv.blit(bt, br.x, br.y); else cv.drawImage(bt.d, bt.w, bt.h, br.x, br.y, br.w, br.h);
+        }
+        // Ramp's readout lists: the main one under the gear, the cold-start one in the glass's upper left (samples)
+        if (so.style === 'ramp') {
+            const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour, LW = HudM.RAMP_LIST_W + 2 * HudM.RAMP_LIST_PAD, LH = HudM.RAMP_LIST_H;
+            [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST PSI', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }]],
+                [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }, { label: 'WATER', value: '41°', tone: 'cold' }]]].forEach((L) => {
+                const lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so);
+                if (L[0].w === LW) cv.blit(lc, L[0].x, L[0].y); else cv.drawImage(lc.d, LW, LH, L[0].x, L[0].y, L[0].w, L[0].h);
+            });
         }
         if (!cr.pixels(layer, null, asBuffer(cv.d))) log.warn('hud: test pattern pixels refused');
         shown = 'test';
@@ -1202,7 +1298,8 @@ function start(ctx, src) {
             const pr = rect();
             if (rectKey(pr) !== placedKey) {
                 cr.set(layer, pr); placedKey = rectKey(pr);
-                if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm()));
+                if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres'));
+                if (mainList.ref) cr.set(mainList.ref, rampListPlaceOf(pr, src.maxRpm()));
                 if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(pr));
                 log.info('hud: moved to ' + pr.x + ',' + pr.y + ' ' + pr.w + 'x' + pr.h + ' (the driving mode\'s own place)');
             }
@@ -1210,7 +1307,7 @@ function start(ctx, src) {
         // nothing to draw while the HUD isn't showing (behind BMW's content, disabled, unavailable):
         // the first frame after it is sent whole. No target event yet: draw (it may never come).
         if (paused()) {
-            first = true; lastKey = ''; navFirst = true; navLast = ''; bbLast = '';
+            first = true; lastKey = ''; navFirst = true; navLast = ''; bbLast = ''; mainList.last = ''; coldList.last = '';
             stopReads();
             return;
         }
@@ -1236,6 +1333,8 @@ function start(ctx, src) {
         const f = frameData();
         // the boost bar: its own layer (a fault there drops it, never the tach's frame)
         try { drawBbLayer(f); } catch (e) { log.warn('hud: boost bar: ' + (e && e.stack || e)); dropBb(); }
+        // Ramp's readout lists: their own layers (a fault there drops them, never the tach's frame)
+        try { drawLists(f); } catch (e) { log.warn('hud: readout lists: ' + (e && e.stack || e)); mainList.drop(); coldList.drop(); }
         // the same inputs draw the same frame: skip it (idle, a steady cruise, no rpm)
         const key = frameKey(f);
         if (!first && key === lastKey) return;
@@ -1282,7 +1381,7 @@ function start(ctx, src) {
 
     const showTach = safe('tach', () => {
         const r = rect();
-        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
+        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres')); if (mainList.ref) cr.set(mainList.ref, rampListPlaceOf(r, src.maxRpm())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
         dropLayer();
         // hidden by the driving mode: no layer yet, the timer makes it when the mode allows
         // (or the car off or switching on / off: the timer makes it once that's over, holdOff)
@@ -1412,4 +1511,4 @@ function start(ctx, src) {
 }
 
 // writeAtomic: kept here too (it moved to files.js in 2.0) for code that calls Hud.writeAtomic
-module.exports = { start, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };
+module.exports = { start, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, rampListPlaceOf, coldListPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };

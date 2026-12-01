@@ -92,6 +92,12 @@ Three layouts after BMW M's own head-up displays, in their colours (*Colours* do
   right and flash red at the shift. Squared digits for the scale, the gear and the first readout,
   which sits under a line beneath the gear (where the car shows the speed); the others are listed on
   the right.
+  **Layout** (2026-11-30): the gear centred on the tach (halfway from the 0 to the scale's last number), no line under
+  it. Under the gear a list of the readouts, label left and value right: BOOST first, then RPM, then the other
+  driving values switched on (up to four). The cold-start readouts (LIMIT and the temperatures, while they show)
+  are a second list in the glass's upper left corner (up to four). The tyre widget sits level with the gear, right of
+  the list; the directions 25 px under the tach, right-aligned with the 8. The lists are image layers of their own
+  (the tach picture has no room for them); Studio's on-screen preview shows the tach picture only.
   **Boost bar** (on by default, *Boost bar over the shift lights*): the shift lights' 8 slanted bars again just
   above them, each on its light's slanted edges, outlined as the unlit lights. The boost fills them left to right
   as one run from -1.0 psi (empty) to full: warm white, yellow from 85 %, all red at full. Full at *Boost bar full at* (Units; 17.6 psi by

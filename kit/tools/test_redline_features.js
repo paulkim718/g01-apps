@@ -80,7 +80,13 @@ function picture(over, style, state) {
     };
     const cv = new Canvas(Draw.IW, Draw.IH);
     Draw.drawHud(cv, f);
-    return Buffer.from(cv.d);
+    if (o.style !== 'ramp') return Buffer.from(cv.d);
+    // Ramp: its readouts are two lists of their own (hud.js layers): drawn too, as the car shows them
+    const M = require(path.join(ROOT, 'apps', 'redline', 'hud-m')), P = Draw.PALETTES[o.palette] || Draw.PALETTES.colour;
+    const items = f.readouts.filter((it) => !it.bar), lists = [items.filter((it) => !it.coldStart), items.filter((it) => it.coldStart)].map((rows) => {
+        const lc = new Canvas(M.RAMP_LIST_W + 2 * M.RAMP_LIST_PAD, M.RAMP_LIST_H); M.drawRampList(lc, rows, P, o); return Buffer.from(lc.d);
+    });
+    return Buffer.concat([Buffer.from(cv.d)].concat(lists));
 }
 const shot = (over, style) => Buffer.concat(['count', 'shift', 'limiter', 'graded'].map((st) => picture(over, style, st)));
 // a readout setting is checked with only its readout on (the row holds four), temperatures always shown

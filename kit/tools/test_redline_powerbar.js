@@ -78,8 +78,10 @@ const mostly = (cols, col) => cols.length > 0 && cols.filter((c) => isCol(c, col
         // fg: the gear and the list move 5 px down with the meter, clear of it
         const top = (cv, x0, x1) => { for (let y = 0; y < cv.h; y++) for (let x = x0; x < x1; x++) if (y > 36 && cv.d[(y * cv.w + x) * 4 + 3] > 128) return y; return -1; };
         const fa = layer(frame('ramp', [BO, pw(0), OIL]), 'fg'), fb = layer(frame('ramp', [BO, OIL]), 'fg');
-        ok(top(fa, 262, 396) - top(fb, 262, 396) === 5 && top(fa, 118, 134) - top(fb, 118, 134) === 5, 'ramp fg: with the meter the list and the gear sit 5 px lower (list ' + top(fb, 262, 396) + ' -> ' + top(fa, 262, 396) + ', gear ' + top(fb, 118, 134) + ' -> ' + top(fa, 118, 134) + ')');
-        ok(top(fa, 262, 372) >= 47, 'ramp fg: a gap under the meter (first row ' + top(fa, 262, 372) + ', meter ends at 43)');
+        // (the readouts are layers of their own now, hud.js: only the gear is in the picture)
+        const gm = require(path.join(ROOT, 'apps', 'redline', 'hud-m')).rampMid(8000);
+        ok(top(fa, gm - 13, gm + 13) - top(fb, gm - 13, gm + 13) === 5, 'ramp fg: with the meter the gear sits 5 px lower (' + top(fb, gm - 13, gm + 13) + ' -> ' + top(fa, gm - 13, gm + 13) + ')');
+        ok(top(fa, gm - 13, gm + 13) >= 47, 'ramp fg: a gap under the meter (gear from ' + top(fa, gm - 13, gm + 13) + ', meter ends at 43)');
     }
     const fill = (v) => diff(layer(frame('ramp', [BO, pw(v), OIL]), 'both'), layer(frame('ramp', [BO, pw(0), OIL]), 'both'), 0, 129);
     const rec = fill(-20), pwr = fill(40), full = fill(80), none = fill(0);

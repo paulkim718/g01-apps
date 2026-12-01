@@ -627,6 +627,26 @@ function rampScaleRight(max) {
     const w = pixWidth(String(last / 1000), 10);
     return Math.round(rAtS(rS(last, max))[0] - w / 2) + w - 1;
 }
+/** The tach's middle as drawn: halfway from the 0's left edge to the scale's last number's right edge. */
+function rampMid(max) {
+    const z = rAtS(rS(0, max))[0], w0 = pixWidth('0', 10);
+    return Math.round((Math.round(z - w0 / 2) + rampScaleRight(max) + 1) / 2);
+}
+/*
+ * Ramp's readout lists (hud.js draws each on a layer of its own): RAMP_LIST_W wide, up to RAMP_LIST_N rows RAMP_ROW
+ * apart, label left and value right, as the list on the right once was. rampListRect: the main list's place in the
+ * tach picture's coordinates, centred under the gear (it runs past the picture's bottom, hence its own layer).
+ */
+const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
+const RAMP_LIST_H = RAMP_LIST_PAD + 16 + (RAMP_LIST_N - 1) * RAMP_ROW + 6;
+function rampListRect(max) {
+    const w = RAMP_LIST_W + 2 * RAMP_LIST_PAD, foot = RP.y0 + 18;
+    return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };
+}
+/** A list's rows on its own canvas (RAMP_LIST_W + pads wide): label left, value right, in their tones. */
+function drawRampList(cv, items, P, o) {
+    (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', RAMP_LIST_W));
+}
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;
     const fl = flashOn(o, cue), flashCol = flashColour(o, cue, h, RC.red);
@@ -695,33 +715,19 @@ function drawRamp(cv, f, layer, h) {
     }
     if (meter) rampMeter(cv, meter.bar, h.P, layer, max);
     if (!fg) return;
-    // the gear's foot level with the 0's (the 0 is 8 px under the climb's start, 10 tall), the line under it, then the
-    // first readout under the line. Any gear font sits on that foot (a text font on its baseline), so none touches the line
-    const gx = 113, foot = RP.y0 + 18 + dn, gy = foot - 27, ln = foot + 5, items = (f.readouts || []).filter((it) => !it.bar);
+    // the gear centred on the tach (rampMid: halfway from the 0 to the scale's last number), its foot level with the 0's
+    // (the 0 is 8 px under the climb's start, 10 tall), no line under it. The readouts aren't drawn here: the main list
+    // under the gear and the cold-start one in the glass's upper left are layers of their own (hud.js, drawRampList)
+    const gx = rampMid(max), foot = RP.y0 + 18 + dn, gy = foot - 27;
     if (f.chip) ring(cv, gx, gy + 16, 20, 50, f.chip, h.P);
-    // readouts 2-4: a list on the right, label left and value right
-    // (RAMP_LIST_W wide, right-aligned with the scale's last number: the 8 on an 8,000 rpm tach)
-    const listR = rampScaleRight(max);
-    [1, 2, 3].forEach((i, k) => { if (items[i]) small(cv, listR - RAMP_LIST_W, 68 + dn + k * 21, items[i], h.P, o, RC.text, 'row', RAMP_LIST_W); });
     const gearC = cue.limiter && f.blink ? RC.red : RC.text;
     if (o.gear) {
         if (sq) sqText(cv, h.gearText(d), gx, gy, 27, gearC, 'center');
         else cv.text(h.gearText(d), gx, foot, 42, gearC, { align: 'center', font: h.gearFont(o) });
     }
     if (f.mode && o.gear) cv.text(f.mode, gx + 22, gy + 11, 14, withAlpha(RC.text, 0.85), { font: 'bold' });
-    // the line parts the gear from what's under it: only with both (Gear off, or nothing under it: no line)
-    if (o.gear && (f.chip || items[0])) cv.fillRect(gx - 50, ln, 84, 1.6, RC.text);
     h.drawDown(cv, gx + 58, gy + 6, f.down || 0, 1, h.P.arrow);
-    if (f.chip) grade(cv, gx, ln + 25, f.chip, h.P, 22);
-    else {
-        const it = items[0];
-        if (it) {
-            const vc = toneCol(it, h.P, RC.text);
-            if (sq) sqText(cv, it.value, gx - 8, ln + 6, 19, vc, 'center');
-            else cv.text(it.value, gx - 8, ln + 25, 22, vc, { align: 'center', font: o.valFont || 'bold' });
-            fitLabel(cv, it.label.toLowerCase(), gx + 37, ln + 4, labelOf(o, RC.text).s, RC.text, rampScaleRight(max) - RAMP_LIST_W - 8 - (gx + 37), { spacing: 0 });
-        }
-    }
+    if (f.chip) grade(cv, gx + 90, gy + 20, f.chip, h.P, 22);
 }
 
 /* ---------- dial (E60) ---------- */
@@ -880,4 +886,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, rampScaleRight };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_ROW };

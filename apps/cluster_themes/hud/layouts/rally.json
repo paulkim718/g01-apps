@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 2,
+  "name": "Rally",
+  "packWaste": 3,
+  "theme": "rally",
+  "slots": [
+    {
+      "id": "1",
+      "where": "right, middle",
+      "default": "oil"
+    },
+    {
+      "id": "2",
+      "where": "right, bottom",
+      "default": "coolant"
+    }
+  ],
+  "_about": "Adjusted against actual in-car Rally photo: shortened G-meter so LAT/LONG values are fully visible; separated right telemetry label and number; replaced slot font missing letter glyphs. Retains 660px background and factory footer.",
+  "widgets": [
+    {
+      "id": "bg",
+      "type": "fill",
+      "class": "content",
+      "z": 0,
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 660,
+      "color": "bg"
+    },
+    {
+      "id": "revs",
+      "type": "revarc",
+      "class": "content",
+      "z": 2,
+      "x": 160,
+      "y": 30,
+      "w": 1600,
+      "h": 300,
+      "center": [
+        800,
+        1503
+      ],
+      "r": 1493,
+      "band": 58,
+      "start": 328.5,
+      "sweep": 63,
+      "segments": 40
+    },
+    {
+      "id": "gear",
+      "type": "text",
+      "z": 5,
+      "x": 840,
+      "y": 270,
+      "w": 240,
+      "h": 105,
+      "text": "{{gearnum}}",
+      "font": "value",
+      "color": "fg",
+      "align": "center",
+      "hotWhen": "now",
+      "conn": 1
+    },
+    {
+      "id": "speed",
+      "type": "text",
+      "z": 5,
+      "x": 840,
+      "y": 425,
+      "w": 240,
+      "h": 54,
+      "text": "{{speed}}",
+      "font": "y_val",
+      "color": "fg",
+      "align": "center",
+      "conn": 1
+    },
+    {
+      "id": "speed_unit",
+      "type": "text",
+      "z": 5,
+      "x": 860,
+      "y": 483,
+      "w": 200,
+      "h": 23,
+      "text": "{{u:speed}}",
+      "font": "unit",
+      "color": "dim",
+      "align": "center",
+      "conn": 1
+    },
+    {
+      "id": "g_head",
+      "type": "text",
+      "z": 5,
+      "x": 300,
+      "y": 218,
+      "w": 340,
+      "h": 27,
+      "text": "G-FORCE",
+      "font": "head",
+      "color": "accent",
+      "align": "center",
+      "spacing": 2,
+      "conn": 2
+    },
+    {
+      "id": "gmeter",
+      "type": "gmeter",
+      "class": "content",
+      "z": 2,
+      "x": 300,
+      "y": 240,
+      "w": 340,
+      "h": 225,
+      "max": 1.5,
+      "conn": 2
+    },
+    {
+      "id": "g_vals",
+      "type": "text",
+      "z": 5,
+      "x": 270,
+      "y": 485,
+      "w": 400,
+      "h": 27,
+      "text": "LAT {{gLat}}   LONG {{gLong}}",
+      "font": "head",
+      "color": "dim",
+      "align": "center",
+      "conn": 2,
+      "spacing": 0
+    },
+    {
+      "id": "boost_head",
+      "type": "text",
+      "z": 5,
+      "x": 1510,
+      "y": 326,
+      "w": 270,
+      "h": 27,
+      "text": "BOOST {{u:boost}}",
+      "font": "head",
+      "color": "accent",
+      "align": "left",
+      "spacing": 1,
+      "conn": 3
+    },
+    {
+      "id": "boost",
+      "type": "text",
+      "z": 5,
+      "x": 1530,
+      "y": 356,
+      "w": 220,
+      "h": 60,
+      "text": "{{boost}}",
+      "font": "y_val",
+      "color": "fg",
+      "align": "right",
+      "conn": 3
+    },
+    {
+      "id": "boost_bar",
+      "type": "meter",
+      "class": "content",
+      "z": 2,
+      "x": 1510,
+      "y": 432,
+      "w": 270,
+      "h": 20,
+      "signal": "boost",
+      "min": 0,
+      "max": 1.6,
+      "segments": 14,
+      "gap": 4,
+      "colors": [
+        "fg",
+        "accent",
+        "hot"
+      ],
+      "at": [
+        0.5,
+        0.9
+      ],
+      "peak": 3000,
+      "conn": 3
+    },
+    {
+      "id": "slot1_head",
+      "type": "text",
+      "z": 5,
+      "x": 1510,
+      "y": 480,
+      "w": 300,
+      "h": 27,
+      "text": "{{slotHead:1}} {{slotUnit:1}}",
+      "font": "head",
+      "color": "accent",
+      "align": "left",
+      "spacing": 0,
+      "conn": 3
+    },
+    {
+      "id": "slot1",
+      "type": "text",
+      "z": 5,
+      "x": 1515,
+      "y": 522,
+      "w": 265,
+      "h": 37,
+      "text": "{{slot:1}}{{slotSuffix:1}}",
+      "font": "unit",
+      "color": "fg",
+      "align": "right",
+      "slot": "1",
+      "fit": [
+        "unit"
+      ],
+      "conn": 3
+    }
+  ],
+  "_safe640": "Experimental compressed footer layout; not vehicle verified.",
+  "_borderTest": "Experimental 0.13.5: extend existing background layers from 640 to 660 without creating any additional compositor layers. Native footer expected below; if factory info is obscured, switch Off. Not verified.",
+  "_fitPass": "v0.13.6 experimental: keep text/icon bounds above y=560, reduce Dyno value font and GT3 lower readouts; background masking remains unchanged. Verify parked.",
+  "_layoutRevision": "rally-photo-gforce-telemetry-fix-2026-11-09"
+}

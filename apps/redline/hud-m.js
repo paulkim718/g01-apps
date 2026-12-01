@@ -498,6 +498,31 @@ function sqGlyph(cv, ch, x, y, h, c) {
     return true;
 }
 const SQ_GAP = 0.22;
+/*
+ * The squared digits on whole pixels, for the scale's small numbers (10 px): strokes round(h / 5) (2 px), the middle
+ * bar on a whole pixel, every edge sharp, the 6's and 8's holes kept open; the 4 of straight bars (the slanted one
+ * smeared at this size). Characters with no segments here fall back to sqGlyph.
+ */
+const pixAdv = (ch, h) => Math.round(sqAdv(ch, h));
+function pixGlyph(cv, ch, x, y, h, c) {
+    const w = pixAdv(ch, h), t = Math.max(1, Math.round(h / 5)), m = Math.round((h - t) / 2);
+    if (ch === '1') { cv.fillRect(x + w - t, y, t, h, c); return true; }
+    const on = ch === '4' ? 'fgbc' : SQ[ch];
+    if (on === undefined || /[DNRM]/.test(ch)) return sqGlyph(cv, ch, x, y, h, c);
+    const R = { a: [x, y, w, t], g: [x, y + m, w, t], d: [x, y + h - t, w, t], f: [x, y, t, m + t], b: [x + w - t, y, t, m + t], e: [x, y + m, t, h - m], c: [x + w - t, y + m, t, h - m] };
+    for (const k of on) { const r = R[k]; cv.fillRect(r[0], r[1], r[2], r[3], c); }
+    return true;
+}
+const pixWidth = (str, h) => { str = String(str); let w = 0; for (const ch of str) w += pixAdv(ch, h); return str.length ? w + (str.length - 1) * Math.round(h * SQ_GAP) : 0; };
+/** str in pixel squared digits (pixGlyph), top at y, from x (align 'left' | 'center' | 'right'), on whole pixels. */
+function pixText(cv, str, x, y, h, c, align) {
+    str = String(str);
+    const wAll = pixWidth(str, h);
+    let px = Math.round(align === 'center' ? x - wAll / 2 : align === 'right' ? x - wAll : x);
+    const py = Math.round(y);
+    for (const ch of str) { pixGlyph(cv, ch, px, py, h, c); px += pixAdv(ch, h) + Math.round(h * SQ_GAP); }
+    return wAll;
+}
 /** The width sqText takes for str at h. */
 const sqWidth = (str, h) => { str = String(str); let w = 0; for (const ch of str) w += sqAdv(ch, h); return str.length ? w + (str.length - 1) * h * SQ_GAP : 0; };
 /**
@@ -552,12 +577,14 @@ const rBars = (() => {
 /*
  * The boost bar over Ramp's shift lights (hud.js: its own image layer, BOOST_BAR.rect in the tach picture's own
  * coordinates, so it sits just above it and scales and moves with it): the lights' own 8 bars (the last twice as wide),
- * moved up along their slant by their height and a gap, so each sits on its light's slanted edges continued. Their
- * outlines as the lights' unlit ones (1 px, half bright); the boost fills them left to right as one run from min (empty,
+ * moved up along their slant by their height and a gap, so each sits on its light's slanted edges continued. Nothing
+ * shows while empty (no outlines); the boost fills them left to right as one run from min (empty,
  * hud.js: -1.0 psi) to max (full) (a part bar filled as a slanted bar of its own): warm white, yellow from 85 % of the
  * run, all red at max and over. At or under min, or no reading, fills nothing.
  */
 const BB_GAP = 3;
+// a lit bar's growth all round: half the 1 px outline the bars once had
+const BB_GROW = 0.5;
 const BOOST_BAR = (() => {
     const h = RL.y1 - RL.y0, up = h + BB_GAP, dx = RL.slant * up / h;
     const bars = rBars.map((q) => q.map((p) => [p[0] + dx, p[1] - up]));
@@ -568,24 +595,27 @@ const BOOST_BAR = (() => {
 })();
 function drawBoostBar(cv, bb) {
     const R = BOOST_BAR.rect, bars = BOOST_BAR.bars.map((q) => q.map((p) => [p[0] - R.x, p[1] - R.y]));
-    bars.forEach((q) => cv.polyline(q.concat([q[0]]), 1, withAlpha(RC.line, 0.5)));
     const max = bb && isNum(bb.max) && bb.max > 0 ? bb.max : 1.2, min = bb && isNum(bb.min) && bb.min < max ? bb.min : 0;
     if (!bb || !isNum(bb.v) || bb.v <= min) return;
     const p = clamp((bb.v - min) / (max - min), 0, 1), full = bb.v >= max;
-    // the bars' widths along their bottom edge, as one run
+    // no outlines: a lit bar is grown by BB_GROW px all round (square to its slanted edges), so it covers every
+    // pixel a 1 px outline on its edges would have
+    const hgt = RL.y1 - RL.y0, k = RL.slant / hgt, e = BB_GROW * Math.sqrt(1 + k * k);
     const ws = bars.map((q) => q[1][0] - q[0][0]), total = ws.reduce((a, w) => a + w, 0);
+    const lit = p * total, warm = 0.85 * total;
     let at = 0;
     bars.forEach((q, i) => {
-        const w = ws[i], a0 = at, a1 = at + w;
-        at = a1;
-        // the run from a to b (in bar widths from the left) inside this bar, coloured c
+        const w = ws[i], a0 = at;
+        at += w;
+        // the run from a to b (in bar widths from the left) inside this bar, coloured c; a bar's own ends grown
         const part = (a, b, c) => {
             const s0 = clamp(a - a0, 0, w), s1 = clamp(b - a0, 0, w);
             if (s1 - s0 < 0.3) return;
-            const sl = q[3][0] - q[0][0];
-            cv.quad([[q[0][0] + s0, q[0][1]], [q[0][0] + s1, q[0][1]], [q[0][0] + s1 + sl, q[3][1]], [q[0][0] + s0 + sl, q[3][1]]], c);
+            const yb = q[0][1] + BB_GROW, yt = q[3][1] - BB_GROW, sl = q[3][0] - q[0][0];
+            const l = q[0][0] + s0 - (s0 === 0 ? e : 0), r = q[0][0] + s1 + (s1 === w ? e : 0);
+            // the slanted edges carried down / up by the grown height
+            cv.quad([[l - k * BB_GROW, yb], [r - k * BB_GROW, yb], [r + sl + k * BB_GROW, yt], [l + sl + k * BB_GROW, yt]], c);
         };
-        const lit = p * total, warm = 0.85 * total;
         if (full) part(0, total, RC.red);
         else { part(0, Math.min(lit, warm), RC.fill); if (lit > warm) part(warm, lit, RC.yellow); }
     });
@@ -594,7 +624,8 @@ function drawBoostBar(cv, bb) {
 function rampScaleRight(max) {
     const lab = max <= 9000 ? 2000 : 3000, last = Math.floor(max / lab) * lab;
     // (whole pixels: the values' right edge then lands on the number's last column, not one past it)
-    return Math.floor(rAtS(rS(last, max))[0] + sqWidth(String(last / 1000), 10) / 2);
+    const w = pixWidth(String(last / 1000), 10);
+    return Math.round(rAtS(rS(last, max))[0] - w / 2) + w - 1;
 }
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;
@@ -612,7 +643,7 @@ function drawRamp(cv, f, layer, h) {
             const lab = max <= 9000 ? 2000 : 3000;
             for (let r = 0; r <= max; r += lab) {
                 const p = rAtS(rS(r, max)), x = r === 0 ? p[0] : p[0], y = r === 0 ? p[1] + 8 + dn : RP.ky + D1 + 4 + dn;
-                sqText(cv, String(r / 1000), x, y, 10, RC.text, 'center');
+                pixText(cv, String(r / 1000), x, y, 10, RC.text, 'center');
             }
         }
         if (fg && isNum(d.rpm) && d.rpm > 50) {

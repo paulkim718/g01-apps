@@ -317,7 +317,7 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
         [{ kind: 'turn', dir: 'RIGHT', dist: '0.3', unit: 'mi', road: 'Main St' }, { kind: 'turn', dir: 'LEFT', dist: '500', unit: 'ft', road: '' }, N.SAMPLE].forEach((m, i) => {
             const nc = new Canvas(N.NW, N.NH); nc.snapText = true; N.drawNav(nc, m, { palette: 'colour', align: 'right' });
             let rr = -1; for (let y = 0; y < N.NH; y++) for (let x = 0; x < N.NW; x++) if (nc.d[(y * N.NW + x) * 4 + 3] > 40) rr = Math.max(rr, x);
-            ok(nr.x + rr === t.x + r8, 'ramp ' + JSON.stringify(set) + ' ' + i + ': right edge on the 8 (' + (nr.x + rr) + ' / ' + (t.x + r8) + ')');
+            ok(Math.abs(nr.x + rr - (t.x + r8)) <= 1, 'ramp ' + JSON.stringify(set) + ' ' + i + ': right edge on the 8, within a letter\'s own side space (1 px) (' + (nr.x + rr) + ' / ' + (t.x + r8) + ')');
         });
     });
     const t = Hud.placeOf(st({})), nr = Hud.navPlaceOf(st({}));

@@ -30,9 +30,9 @@ GEAR = '0123456789NRPDSM-'
 FAMILIES = {
     # family: (file, variation(wdth,wght) or None, [(size, charset)])
     'label': ('Ubuntu[wdth,wght].ttf', (85, 400), [(18, TEXT), (24, TEXT), (32, TEXT), (44, TEXT)]),
-    # 13 / 16 / 19: the HUD's readout labels (normal, clearer) and Ramp's list values, drawn 1:1 (shrunk from 24 they
-    # came out soft on the glass)
-    'bold':  ('Ubuntu[wdth,wght].ttf', (85, 700), [(13, TEXT), (16, TEXT), (19, TEXT), (24, TEXT), (32, TEXT), (44, TEXT), (64, TEXT)]),
+    # 13 / 16 / 19: the HUD's readout labels (normal, clearer) and Ramp's list values; 15 / 18: the HUD directions'
+    # street name (two lines, one); all drawn 1:1 (shrunk from a bigger size they came out soft on the glass)
+    'bold':  ('Ubuntu[wdth,wght].ttf', (85, 700), [(13, TEXT), (15, TEXT), (16, TEXT), (18, TEXT), (19, TEXT), (24, TEXT), (32, TEXT), (44, TEXT), (64, TEXT)]),
     'num':   ('Ubuntu[wdth,wght].ttf', (75, 500), [(40, TEXT), (64, DIGITS), (96, DIGITS), (150, DIGITS)]),
     'light': ('Ubuntu[wdth,wght].ttf', (85, 300), [(32, TEXT), (64, TEXT), (110, DIGITS)]),
     'gear':  ('Ubuntu[wdth,wght].ttf', (75, 700), [(200, GEAR), (300, GEAR)]),

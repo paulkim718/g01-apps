@@ -345,13 +345,24 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     ok(!Hud.optsFrom(st({ hudStyle: 'arc' })).boostBar && !Hud.optsFrom(st({ hudStyle: 'ramp', hudBoostBar: false })).boostBar, 'boost bar: Ramp only, and switched off');
     // the fill: how much of the bars' run is lit, by colour
     const fill = (v) => { const by = {}; const rec = { polyline: () => {}, quad: (q, c) => { by[c] = (by[c] || 0) + (q[1][0] - q[0][0]); } }; M.drawBoostBar(rec, { v: v, min: o.boostMin, max: o.boostMax }); return by; };
-    const total = BB.bars.reduce((a, q) => a + q[1][0] - q[0][0], 0), sum = (by) => Object.keys(by).reduce((a, c) => a + by[c], 0), psi = (p) => p / 14.5038;
+    const ws = BB.bars.map((q) => q[1][0] - q[0][0]), total = ws.reduce((a, w) => a + w, 0), sum = (by) => Object.keys(by).reduce((a, c) => a + by[c], 0), psi = (p) => p / 14.5038;
+    // a lit bar grows 0.5 px all round (square to its slant): each bar the run reaches adds e at its left end, and e
+    // at its right end once it's full
+    const e = 0.5 * Math.hypot(1, RL.slant / (RL.y1 - RL.y0));
+    const grown = (L) => { let at = 0, g = 0; ws.forEach((w) => { if (L > at + 0.3) g += e + (L >= at + w ? e : 0); at += w; }); return Math.min(L, total) + g; };
     ok(Math.abs(o.boostMin - psi(-1)) < 1e-9, 'boost bar: empty at -1.0 psi');
     ok(sum(fill(psi(-5))) === 0 && sum(fill(psi(-1))) === 0 && sum(fill(null)) === 0, 'boost bar: -1.0 psi and under, or no reading, fills nothing');
-    ok(Math.abs(sum(fill(0)) - total / 18.6) < 0.5, 'boost bar: 0 psi fills 1 of 18.6 psi (' + sum(fill(0)).toFixed(1) + ')');
-    ok(Math.abs(sum(fill(psi(8.3))) - total / 2) < 0.5, 'boost bar: 8.3 psi (halfway from -1.0 to 17.6) fills half the run (' + sum(fill(psi(8.3))).toFixed(1) + ' of ' + total.toFixed(1) + ')');
+    ok(Math.abs(sum(fill(0)) - grown(total / 18.6)) < 0.5, 'boost bar: 0 psi fills 1 of 18.6 psi (' + sum(fill(0)).toFixed(1) + ')');
+    ok(Math.abs(sum(fill(psi(8.3))) - grown(total / 2)) < 0.5, 'boost bar: 8.3 psi (halfway from -1.0 to 17.6) fills half the run (' + sum(fill(psi(8.3))).toFixed(1) + ' of ' + total.toFixed(1) + ')');
     const f16 = fill(psi(16)); ok(f16['#ffd84a'] > 0 && !f16['#ff4636'], 'boost bar: 16 psi has its top part yellow, no red');
-    const f18 = fill(psi(18)); ok(Math.abs((f18['#ff4636'] || 0) - total) < 0.5, 'boost bar: 17.6 psi and over all red');
+    const f18 = fill(psi(18)); ok(Math.abs((f18['#ff4636'] || 0) - grown(total)) < 0.5, 'boost bar: 17.6 psi and over all red');
+    // no outlines: nothing at all while empty; full, every pixel the old 1 px outlines lit is lit
+    const BR = BB.rect, cvs = () => new Canvas(BR.w, BR.h), lines = cvs(), full = cvs(), empty = cvs();
+    BB.bars.map((q) => q.map((p) => [p[0] - BR.x, p[1] - BR.y])).forEach((q) => lines.polyline(q.concat([q[0]]), 1, '#ffffff'));
+    M.drawBoostBar(full, { v: 2, min: o.boostMin, max: o.boostMax }); M.drawBoostBar(empty, { v: psi(-3), min: o.boostMin, max: o.boostMax });
+    let unlit = 0, any = 0; for (let i = 3; i < lines.d.length; i += 4) { if (lines.d[i] > 0 && !full.d[i]) unlit++; if (empty.d[i]) any++; }
+    ok(any === 0, 'boost bar: no outlines, nothing drawn while empty');
+    ok(unlit === 0, 'boost bar: full, it covers every pixel of the old outlines (' + unlit + ' not)');
 }
 
 /* ---------- Ramp's list: its right edge on the rail's end; the labels drawn 1:1 from the bold atlas ---------- */

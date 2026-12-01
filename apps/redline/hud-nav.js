@@ -462,6 +462,8 @@ function wrap(cv, s, size, w, opts, lines) {
 /** Text sizes: the distance (its unit smaller), the street (one line; two a little smaller when it's long). */
 const DIST = 34, UNIT = 20, ROAD = 18, ROAD2 = 15;
 const DOPTS = { font: 'bold', literal: true }, UOPTS = { font: 'bold', literal: true }, ROPTS = { font: 'label', literal: true };
+// the street name: bold ("then" stays in the label font)
+const SOPTS = { font: 'bold', literal: true };
 const AW = 68, GAP = 6, TEXT_MIN = 92;
 // "then": its words, its small arrow (box, scale)
 const THEN_T = 16, THEN_A = 26, THEN_S = 0.3;
@@ -495,10 +497,10 @@ function drawNav(cv, m, opts) {
     const thW = thLine ? cv.textWidth('then', THEN_T, ROPTS) + 4 + THEN_A + (thGap ? 4 + cv.textWidth(thGap, THEN_T, ROPTS) : 0) : 0;
     // the street: one line when it fits, else two a size smaller (2026-11-11: "On your left: 32..." was cut short)
     const roadS = !nL && !th && m.road ? foldText(m.road) : '';
-    const big = !!roadS && cv.textWidth(roadS, ROAD, ROPTS) <= textMax;
-    const roadLines = !roadS ? [] : big ? [roadS] : wrap(cv, roadS, ROAD2, textMax, ROPTS, 2);
+    const big = !!roadS && cv.textWidth(roadS, ROAD, SOPTS) <= textMax;
+    const roadLines = !roadS ? [] : big ? [roadS] : wrap(cv, roadS, ROAD2, textMax, SOPTS, 2);
     const roadSize = big ? ROAD : ROAD2, road = roadLines.join(' ');
-    const roadW = roadLines.reduce((a, l) => Math.max(a, cv.textWidth(l, roadSize, ROPTS)), 0);
+    const roadW = roadLines.reduce((a, l) => Math.max(a, cv.textWidth(l, roadSize, SOPTS)), 0);
     // at least TEXT_MIN wide, so the arrow stays put while the distance counts down (800 m, 50 m, 1.2 km)
     const tw = Math.min(textMax, Math.max(distW + (th && nL ? 4 + THEN_A : 0), roadW, nL * lw, thW, dist ? TEXT_MIN : 0));
     // right-aligned (hugging a corner), or centred (opts.align 'center': the box centred under the tach)
@@ -521,8 +523,8 @@ function drawNav(cv, m, opts) {
         const dw = cv.text(dist, dx0, dy, DIST, col, DOPTS);
         dEnd = dx0 + dw + 4 + cv.text(unit, dx0 + dw + 4, dy, UNIT, col, UOPTS);
     }
-    if (two) roadLines.forEach((l, i) => cv.text(l, at(cv.textWidth(l, ROAD2, ROPTS)), (dist ? 50 : 36) + i * 17, ROAD2, withAlpha(col, 0.85), ROPTS));
-    else if (road) cv.text(road, at(cv.textWidth(road, roadSize, ROPTS)), dist ? 60 : 46, roadSize, withAlpha(col, 0.85), ROPTS);
+    if (two) roadLines.forEach((l, i) => cv.text(l, at(cv.textWidth(l, ROAD2, SOPTS)), (dist ? 50 : 36) + i * 17, ROAD2, withAlpha(col, 0.85), SOPTS));
+    else if (road) cv.text(road, at(cv.textWidth(road, roadSize, SOPTS)), dist ? 60 : 46, roadSize, withAlpha(col, 0.85), SOPTS);
     if (thLine) {
         const y = dist ? 60 : 46, x0 = at(thW), tx = x0 + cv.text('then', x0, y, THEN_T, withAlpha(col, 0.85), ROPTS) + 4;
         drawArrow(cv, th, tx + THEN_A / 2, y - 7, THEN_S, col, dim);

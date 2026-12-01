@@ -674,8 +674,8 @@ function rampMid(max) {
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
 // the main list under the gear: label and value close together (2026-11-30: the label at the value's size (19), 20 px
-// between them at the widest, BOOST -14.7); the cold-start list (the glass's upper left)
-const RAMP_MAIN_W = 118, RAMP_COLD_W = 111;
+// between them at the widest, BOOST -14.7); the cold-start list likewise (2026-12-01: GEARBOX 4500-wide, 20 px); the cold-start list (the glass's upper left)
+const RAMP_MAIN_W = 118, RAMP_COLD_W = 140;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)
@@ -685,9 +685,28 @@ function rampListRect(max) {
     return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };
 }
 /** A list's rows on its own canvas (w + pads wide; RAMP_LIST_W by default): label left, value right, in their tones. */
+/** Opaque black on every clear pixel within r of a drawn one (a list's halo). */
+function halo(cv, r) {
+    const W = cv.w, H = cv.h, d = cv.d, ink = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) ink[i] = d[i * 4 + 3] > 24 ? 1 : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        if (ink[i] || d[i * 4 + 3] >= 255) continue;
+        let near = false;
+        for (let dy = -r; dy <= r && !near; dy++) for (let dx = -r; dx <= r; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W && Y < H && ink[Y * W + X] && dx * dx + dy * dy <= r * r + 1) { near = true; break; } }
+        if (near) {
+            // under a soft edge pixel: its colour kept, made opaque over black
+            const a = d[i * 4 + 3] / 255;
+            d[i * 4] = Math.round(d[i * 4] * a); d[i * 4 + 1] = Math.round(d[i * 4 + 1] * a); d[i * 4 + 2] = Math.round(d[i * 4 + 2] * a); d[i * 4 + 3] = 255;
+        }
+    }
+}
 function drawRampList(cv, items, P, o, w, fixed) {
     // fixed: 'same' (the main list: labels at the values' size) or true (the cold-start list: at their own); neither shrinks a label
     (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', w || RAMP_LIST_W, null, fixed));
+    // a black halo round the text: black is no light on the glass, so where a list reaches over the tach (the
+    // cold-start one's values over its climb, 2026-12-01) the tach is cut away round the text and it stays legible
+    if (cv.d) halo(cv, 2);
 }
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;

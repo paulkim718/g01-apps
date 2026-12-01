@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.14.30 (g01-apps): `map_rect` 416,0,1088,660 and `tex_size` 1088x660, CarPlay told 1088x660 with its safe area at 504x430+286+130: the map runs full height on the panel under Cluster Themes; without a theme the map slot shows it in its 1088x480.
+
+
 ## 0.14.29
 
 The control takes `{"cmd":"start","target":"panel"}` and `"map"`, as Cluster Themes sends them: the cluster map moves onto the whole cluster under the theme's layers, or back to the map slot, from its newest picture, until the service restarts.

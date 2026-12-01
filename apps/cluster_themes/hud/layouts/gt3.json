@@ -53,9 +53,9 @@
       "color": "bg",
       "hole": [
         524,
-        120,
+        0,
         872,
-        480
+        660
       ],
       "holeWhen": "mapUp",
       "holeInset": 6,
@@ -432,5 +432,6 @@
   "_safe680": "Experimental: bottom 40px reserved for native BMW information; unverified. GT3 black-box fix previously observed at cutoff 640.",
   "_safe640": "Experimental compact layout: proven 640px compositor cutoff; lower cards and readouts repositioned above native BMW footer. Not tested on car.",
   "_borderTest": "Experimental 0.13.5: extend existing background layers from 640 to 660 without creating any additional compositor layers. Native footer expected below; if factory info is obscured, switch Off. Not verified.",
-  "_fitPass": "v0.13.6 experimental: keep text/icon bounds above y=560, reduce Dyno value font and GT3 lower readouts; background masking remains unchanged. Verify parked."
+  "_fitPass": "v0.13.6 experimental: keep text/icon bounds above y=560, reduce Dyno value font and GT3 lower readouts; background masking remains unchanged. Verify parked.",
+  "_fullHeightMap": "g01-apps: the map window runs the full height of the frame (y 0..660, was 120..600), over the map waze-on-cluster draws at 416,0 1088x660 on the panel (its map_rect); the lights, rev bar and gear stay drawn over the map."
 }

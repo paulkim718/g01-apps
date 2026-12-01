@@ -146,17 +146,19 @@ var SHIPPED = {
  * it from a build's stock geometry. */
 /* Every geometry this tool writes has this physical size, which tells it
  * from a build's stock geometry. */
-var RES_DEFAULT = { w: 1088, h: 480, mmw: 138, mmh: 61 };
+/* g01-apps: 1088x660, the map drawn full height on the panel under Cluster
+ * Themes (waze-on-cluster.conf map_rect 416,0,1088,660), 1:1. */
+var RES_DEFAULT = { w: 1088, h: 660, mmw: 138, mmh: 61 };
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
  * safe area 0.10.6 wrote (476x306 at 306,72) reads as patched, and the patch
  * rewrites it. */
-/* This fork (g01-cluster): upstream's width (504 at 286) and bottom (440),
- * its top raised from 72 to 10, the top of the map the gauges leave visible,
- * so CarPlay's guidance banner, which the phone puts at the safe area's top,
- * shows higher on the cluster. */
-var SAFE_DEFAULT = { x: 286, y: 10, w: 504, h: 430 };
+/* g01-apps: the raised safe area (504x430, its top 10 px below the top of
+ * the 1088x480 map area, which sits at panel y 120) at the same place on the
+ * cluster in the 1088x660 frame drawn from panel y 0: CarPlay's banner and
+ * the map's centre stay where they were. */
+var SAFE_DEFAULT = { x: 286, y: 130, w: 504, h: 430 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

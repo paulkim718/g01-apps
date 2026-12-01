@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.6.24 (g01-apps): Patch advertises the 1088x660 full-height map with the safe area at 286,130; earlier patches are prompted to patch again. The Store lists the app as Maps on cluster (title and description in mgu-repo.json).
+
+
 ## 0.6.23
 
 CarPlay's Patch button advertises the 1088x480 map again, with the raised safe area; the 1088x720 test patch is prompted to patch again.

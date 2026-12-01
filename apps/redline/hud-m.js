@@ -39,9 +39,10 @@ function small(cv, x, y, it, P, o, base, mode, align, vsize, fixed) {
         // label at x, value right-aligned at the row's right edge (x + w); a label too long for the room the
         // value leaves (GEARBOX 120°, BOOST in kPa) is drawn smaller, down to 8 px, rather than run into it
         const w = align, lo = { font: 'bold', spacing: 1 };
-        // fixed (Ramp's main list): the label at the value's size, on its baseline, whatever the value
-        const ls = fixed ? vs : cv.textWidth ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
-        cv.text(it.label, x, fixed ? y + 1 : y, ls, lab.c, lo);
+        // fixed (Ramp's lists): the label never shrinks to fit a value ('same': the main list's, at the value's size,
+        // on its baseline; the cold-start list's at its own size, 2026-11-30: GEARBOX came out smaller than the rest)
+        const ls = fixed === 'same' ? vs : fixed ? lab.s : cv.textWidth ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
+        cv.text(it.label, x, fixed === 'same' ? y + 1 : y, ls, lab.c, lo);
         cv.text(it.value, x + w, y + 1, vs, toneCol(it, P, base), { align: 'right', font: 'bold' });
         return;
     }
@@ -674,7 +675,7 @@ function rampMid(max) {
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
 // the main list under the gear: label and value close together (2026-11-30: the label at the value's size (19), 20 px
 // between them at the widest, BOOST -14.7); the cold-start list (the glass's upper left)
-const RAMP_MAIN_W = 118, RAMP_COLD_W = 102;
+const RAMP_MAIN_W = 118, RAMP_COLD_W = 111;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)
@@ -685,7 +686,7 @@ function rampListRect(max) {
 }
 /** A list's rows on its own canvas (w + pads wide; RAMP_LIST_W by default): label left, value right, in their tones. */
 function drawRampList(cv, items, P, o, w, fixed) {
-    // fixed: the labels at their size whatever the value (the main list; the cold-start one fits a long one)
+    // fixed: 'same' (the main list: labels at the values' size) or true (the cold-start list: at their own); neither shrinks a label
     (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', w || RAMP_LIST_W, null, fixed));
 }
 function drawRamp(cv, f, layer, h) {

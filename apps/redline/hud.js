@@ -989,8 +989,8 @@ function start(ctx, src) {
         };
         return L;
     };
-    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()), HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H, true);
-    const coldList = listLayer('cold-start readouts', () => coldListPlaceOf(), HudM.RAMP_COLD_W, HudM.RAMP_LIST_H);
+    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()), HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H, 'same');
+    const coldList = listLayer('cold-start readouts', () => coldListPlaceOf(), HudM.RAMP_COLD_W, HudM.RAMP_LIST_H, true);
     const drawLists = (f) => {
         if (!f || !f.opts || f.opts.style !== 'ramp') { mainList.drop(); coldList.drop(); return; }
         const items = (f.readouts || []).filter((it) => !it.bar);
@@ -1107,7 +1107,7 @@ function start(ctx, src) {
             const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour;
             [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }], HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H],
                 [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }, { label: 'WATER', value: '41°', tone: 'cold' }], HudM.RAMP_COLD_W, HudM.RAMP_LIST_H]].forEach((L) => {
-                const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, LH = L[3], lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2], L[2] === HudM.RAMP_MAIN_W);
+                const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, LH = L[3], lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2], L[2] === HudM.RAMP_MAIN_W ? 'same' : true);
                 if (L[0].w === LW) cv.blit(lc, L[0].x, L[0].y); else cv.drawImage(lc.d, LW, LH, L[0].x, L[0].y, L[0].w, L[0].h);
             });
         }

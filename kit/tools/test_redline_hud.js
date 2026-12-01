@@ -102,7 +102,9 @@ let r = Hud.readoutsFor({ rpm: 5500, oil: 40, coolant: 90 }, 70, 1.2, { rpm: 450
     const rr = Hud.readoutsFor({ rpm: 900, oil: 30, coolant: 30 }, 30, 0.1, { rpm: 4500, cold: true }, Object.assign({}, o, { style: 'ramp', smartTemps: false }), x).filter((it) => it.coldStart).map((it) => it.label);
     ok(rr.join(',') === 'LIMIT,GEARBOX,WATER,OIL', 'ramp: the cold-start list LIMIT, GEARBOX, WATER, OIL (' + rr + ')');
     const rv = Hud.readoutsFor({ rpm: 900, oil: 30, coolant: 30 }, 30, 0.1, { rpm: 4500, cold: true }, Object.assign({}, o, { style: 'ramp', smartTemps: false }), x).filter((it) => it.coldStart);
-    ok(rv.every((it) => it.labelTone && it.tone === 'cold') && rv[0].value === '4500' && rv.slice(1).every((it) => it.value === ''), 'ramp: the cold-start list in blue, LIMIT with its rpm, the temperatures by name (' + rv.map((it) => it.label + '=' + it.value) + ')');
+    const rh = Hud.readoutsFor({ rpm: 3000, oil: 135, coolant: 90 }, 80, 1.0, null, Object.assign({}, o, { style: 'ramp', smartTemps: false }), x).filter((it) => it.coldStart);
+    ok(rh.length === 1 && rh[0].label === 'OIL' && rh[0].tone === 'hot' && rh[0].labelTone && rh[0].value === '', 'ramp: a hot temperature by name, in red, where the cold ones go (' + rh.map((it) => it.label + ':' + it.tone) + ')');
+    ok(rv.every((it) => it.tone === 'cold') && !rv[0].labelTone && rv[0].value === '4500' && rv.slice(1).every((it) => it.labelTone && it.value === ''), 'ramp: the cold-start list: LIMIT (white) with its rpm, the cold temperatures by name in blue (' + rv.map((it) => it.label + '=' + it.value) + ')');
 }
 ok(r.length === Hud.MAX_READOUTS, 'at most ' + Hud.MAX_READOUTS + ' readouts: ' + r.length);
 ok(r.some((it) => it.label === 'OIL' && it.tone === 'cold'), 'a cold oil temperature keeps its place');

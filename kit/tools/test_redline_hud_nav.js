@@ -394,15 +394,18 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     const T = cr.layers[cr.images()[0]], NL = cr.layers[cr.images()[1]];
     ok(NL && ov(T, NL) === 0, 'a big, low tach: the directions move clear of it (' + [NL && NL.x, NL && NL.y].join(',') + ')');
     settings.set('hudSize', 100); settings.set('hudY', 0); settings.set('hudX', 0); await sleep(100);
-    let clash = 0, n = 0, farOut = 0;
+    let clash = 0, n = 0, notUnder = 0;
     [70, 80, 90, 100, 110, 120, 130].forEach((sz) => { for (let x = -120; x <= 120; x += 20) for (let y = -40; y <= 60; y += 10) {
         const vv = { hudSize: sz, hudX: x, hudY: y }, st = { get: (k) => vv[k] }, t = Hud.placeOf(st), r = Hud.navPlaceOf(st), G = Hud.GLASS;
         n++;
         if (ov(r, t)) clash++;
-        if (sz <= 100 && Math.max(G.x - r.x, 0) + Math.max(r.x + r.w - G.x - G.w, 0) + Math.max(G.y - r.y, 0) + Math.max(r.y + r.h - G.y - G.h, 0) > 20) farOut++;
+        // always under the tach (since 2026-11-30 they never jump above it), held at the scene's bottom when low
+        if (r.y !== Math.min(t.y + t.h + 4, Hud.scene().h - r.h - 4) && r.y !== Hud.scene().h - r.h - 4) notUnder++;
     } });
     ok(clash === 0, 'every tach size and position the settings allow (' + n + '): the directions cover nothing (' + clash + ' clash)');
-    ok(farOut === 0, 'up to 100 %: never more than 20 px past the glass (' + farOut + ')');
+    ok(notUnder === 0, 'every size and position: the directions under the tach, never above it (' + notUnder + ' not)');
+    { const st0 = { get: () => undefined }, r0 = Hud.navPlaceOf(st0), G = Hud.GLASS;
+        ok(r0.y >= G.y && r0.y + r0.h <= G.y + G.h, 'the default place: the directions on the glass (' + JSON.stringify(r0) + ')'); }
 
     // the turn goes: the layer goes
     view = { show: null, giveWay: false };

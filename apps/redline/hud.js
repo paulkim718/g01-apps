@@ -175,10 +175,10 @@ function rampListPlaceOf(t, maxRpm) {
     const B = HudM.rampListRect(isNum(maxRpm) && maxRpm > 0 ? maxRpm : 8000), k = t.w / IW;
     return { x: Math.round(t.x + B.x * k), y: Math.round(t.y + B.y * k), w: Math.round(B.w * k), h: Math.round(B.h * k) };
 }
-/** Ramp's cold-start list: the glass's left edge, COLD_LIST_DOWN under its top corner, 1:1 (RAMP_COLD_W wide). */
+/** Ramp's cold-start list: COLD_LIST_LEFT past the glass's left edge, COLD_LIST_DOWN under its top corner, 1:1. */
 function coldListPlaceOf() {
     const G = SCENE.glass;
-    return { x: G.x + COLD_LIST_IN, y: G.y + COLD_LIST_IN + COLD_LIST_DOWN, w: HudM.RAMP_COLD_W + 2 * HudM.RAMP_LIST_PAD, h: HudM.RAMP_LIST_H };
+    return { x: Math.max(0, G.x + COLD_LIST_IN - COLD_LIST_LEFT), y: G.y + COLD_LIST_IN + COLD_LIST_DOWN, w: HudM.RAMP_COLD_W + 2 * HudM.RAMP_LIST_PAD, h: HudM.RAMP_LIST_H };
 }
 /** The boost bar over Ramp's shift lights: the Ramp layout and its setting on (the default). */
 function boostBarOn(settings) { return settings.get('hudStyle') === 'ramp' && settings.get('hudBoostBar') !== false; }
@@ -203,8 +203,9 @@ const NAV_RIGHT_PAD = 2;
 // Ramp: the cold-start list this far in from the glass's upper left corner; the tyre widget's ink this far right of the
 // main list (its top level with the gear's)
 const COLD_LIST_IN = 8, TYRES_GAP = 52;
-// (the cold-start list this much further down, 2026-11-30)
-const COLD_LIST_DOWN = 60;
+// (the cold-start list this much further down, and this much further left: the G01's glass reaches further left
+// than GLASS, 2026-11-30)
+const COLD_LIST_DOWN = 60, COLD_LIST_LEFT = 40;
 // the tyre widget's ink: from this x in its picture (measured once, from its sample)
 let tyreInkX = null;
 function tyreInkLeft(settings) {

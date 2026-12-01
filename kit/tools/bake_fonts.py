@@ -91,6 +91,11 @@ def bake(fname, var, size, charset):
             'alpha': base64.b64encode(zlib.compress(atlas.tobytes(), 9)).decode(), 'glyphs': glyphs}
 
 
+def content_key(sizes):
+    import hashlib
+    return hashlib.sha256(json.dumps(sizes, separators=(',', ':')).encode()).hexdigest()[:16]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
@@ -99,6 +104,9 @@ def main():
             continue
         data = {'family': fam, 'source': fname, 'sizes': [bake(fname, var, s, cs) for s, cs in sizes]}
         p = os.path.join(OUT, fam + '.json')
+        # a content key: the GPU renderer (shared by all apps, kept running) reuses an atlas by family + size +
+        # this key, so without one another app's different atlas of the same size was drawn from (2026-11-30)
+        data['cacheKey'] = content_key(data['sizes'])
         json.dump(data, open(p, 'w', encoding='utf-8', newline='\n'), separators=(',', ':'))
         print(f'{fam}: {[s for s, _ in sizes]} -> {os.path.getsize(p) // 1024} KiB')
 

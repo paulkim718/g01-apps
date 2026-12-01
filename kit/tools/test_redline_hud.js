@@ -389,7 +389,7 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
     ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,OIL,WATER,GEARBOX', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
     ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000))) <= 1 && L.y > t.y + (M.RP.y0 + 18) && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
-    ok(C.x === Hud.GLASS.x + 8 && C.y === Hud.GLASS.y + 8 + 60 && C.w === M.RAMP_LIST_W - 30 + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list on the glass\'s left, 60 px under its corner, 30 px narrower (' + JSON.stringify(C) + ')');
+    ok(C.x === Hud.GLASS.x + 8 - 40 && C.y === Hud.GLASS.y + 8 + 60 && C.w === M.RAMP_LIST_W - 30 + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list 40 px left of the glass\'s edge, 60 px under its corner, 30 px narrower (' + JSON.stringify(C) + ')');
     // clear of the tach as drawn (its climb and the 0), its rows drawn in it
     const cc = new Canvas(C.w, C.h); cc.snapText = true;
     M.drawRampList(cc, [{ label: 'GEARBOX', value: '40°', tone: 'cold' }, { label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'WATER', value: '30°', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }], require(path.join(APP, 'hud-draw')).PALETTES.colour, o, M.RAMP_COLD_W);
@@ -406,6 +406,16 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     ok(nv.y === t.y + t.h + 25, 'ramp: the directions 25 px under the tach, as before');
     const fonts = require(path.join(ROOT, 'kit', 'runtime', 'fonts'));
     ok([13, 16, 19].every((sz) => fonts.get('bold', sz, 'OIL').size === sz), 'labels (13, 16) and list values (19): baked at their size, drawn 1:1');
+    // the bold atlases carry a content key: the GPU renderer (shared by every app, kept running) reuses an atlas by
+    // family + size + key, so without it another app's own bold@15 was drawn from (garbled buttons, 2026-11-30)
+    {
+        // (bake_fonts.py: the first 16 hex of the sha256 of its sizes)
+        const bj = JSON.parse(fs2.readFileSync(path.join(ROOT, 'kit', 'runtime', 'fonts', 'bold.json'), 'utf8'));
+        const rec = require(path.join(ROOT, 'kit', 'runtime', 'record')), f15 = fonts.get('bold', 14, 'SPORT');
+        ok(/^[0-9a-f]{16}$/.test(bj.cacheKey || '') && f15.cacheKey === bj.cacheKey, 'bold atlases: a content key, used for every size (' + bj.cacheKey + ')');
+        let plain = 0; const k = 'bold@' + f15.size; for (let i = 0; i < k.length; i++) plain = (Math.imul(plain, 31) + k.charCodeAt(i)) >>> 0; plain = (plain | 1) >>> 0;
+        ok(rec.atlasId(f15, 'bold') !== plain, 'bold atlases: their GPU id is not the bare family + size another app could share');
+    }
     // drawn 1:1, each glyph on a whole pixel: the same text at x and x + 0.4 is the same pixels moved by 0 or 1
     const at = (x) => { const t = new Canvas(120, 20); t.snapText = true; t.text('BOOST PSI', x, 15, 13, '#ffffff', { font: 'bold', spacing: 1 }); return t; };
     const a0 = at(10), a4 = at(10.4), a6 = at(10.6);

@@ -389,7 +389,12 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
     ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,OIL,WATER,GEARBOX', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
     ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000))) <= 1 && L.y > t.y + (M.RP.y0 + 18) && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
-    ok(C.x === Hud.GLASS.x + 8 && C.y === Hud.GLASS.y + 8, 'ramp: the cold-start list in the glass\'s upper left (' + JSON.stringify(C) + ')');
+    ok(C.x === Hud.GLASS.x + 8 && C.y === Hud.GLASS.y + 8 + 60 && C.w === M.RAMP_LIST_W - 30 + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list on the glass\'s left, 60 px under its corner, 30 px narrower (' + JSON.stringify(C) + ')');
+    // clear of the tach as drawn (its climb and the 0), its rows drawn in it
+    const cc = new Canvas(C.w, C.h); cc.snapText = true;
+    M.drawRampList(cc, [{ label: 'GEARBOX', value: '40°', tone: 'cold' }, { label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'WATER', value: '30°', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }], require(path.join(APP, 'hud-draw')).PALETTES.colour, o, M.RAMP_COLD_W);
+    let clash = 0; for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) { const sx = C.x + x - t.x, sy = C.y + y - t.y; if (cc.d[(y * C.w + x) * 4 + 3] > 40 && sx >= 0 && sy >= 0 && sx < Draw.IW && sy < Draw.IH && c.d[(sy * Draw.IW + sx) * 4 + 3] > 40) clash++; }
+    ok(clash === 0, 'ramp: the cold-start list clear of the tach (' + clash + ' px over it)');
     const bb = Hud.boostBarPlaceOf(t);
     ok(C.x + C.w <= bb.x || C.y + C.h <= bb.y, 'ramp: the cold-start list clear of the boost bar');
     // the tyre widget: its top level with the gear's, its ink right of the main list; the directions where they were

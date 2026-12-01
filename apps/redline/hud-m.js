@@ -638,14 +638,16 @@ function rampMid(max) {
  * tach picture's coordinates, centred under the gear (it runs past the picture's bottom, hence its own layer).
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
+// the cold-start list (the glass's upper left): 30 px narrower than the main one
+const RAMP_COLD_W = RAMP_LIST_W - 30;
 const RAMP_LIST_H = RAMP_LIST_PAD + 16 + (RAMP_LIST_N - 1) * RAMP_ROW + 6;
 function rampListRect(max) {
     const w = RAMP_LIST_W + 2 * RAMP_LIST_PAD, foot = RP.y0 + 18;
     return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };
 }
-/** A list's rows on its own canvas (RAMP_LIST_W + pads wide): label left, value right, in their tones. */
-function drawRampList(cv, items, P, o) {
-    (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', RAMP_LIST_W));
+/** A list's rows on its own canvas (w + pads wide; RAMP_LIST_W by default): label left, value right, in their tones. */
+function drawRampList(cv, items, P, o, w) {
+    (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', w || RAMP_LIST_W));
 }
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;
@@ -886,4 +888,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_ROW };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_ROW };

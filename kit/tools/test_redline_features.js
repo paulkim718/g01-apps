@@ -83,8 +83,8 @@ function picture(over, style, state) {
     if (o.style !== 'ramp') return Buffer.from(cv.d);
     // Ramp: its readouts are two lists of their own (hud.js layers): drawn too, as the car shows them
     const M = require(path.join(ROOT, 'apps', 'redline', 'hud-m')), P = Draw.PALETTES[o.palette] || Draw.PALETTES.colour;
-    const items = f.readouts.filter((it) => !it.bar), lists = [items.filter((it) => !it.coldStart), items.filter((it) => it.coldStart)].map((rows) => {
-        const lc = new Canvas(M.RAMP_LIST_W + 2 * M.RAMP_LIST_PAD, M.RAMP_LIST_H); M.drawRampList(lc, rows, P, o); return Buffer.from(lc.d);
+    const items = f.readouts.filter((it) => !it.bar), lists = [[items.filter((it) => !it.coldStart), M.RAMP_LIST_W], [items.filter((it) => it.coldStart), M.RAMP_COLD_W]].map((L) => {
+        const lc = new Canvas(L[1] + 2 * M.RAMP_LIST_PAD, M.RAMP_LIST_H); M.drawRampList(lc, L[0], P, o, L[1]); return Buffer.from(lc.d);
     });
     return Buffer.concat([Buffer.from(cv.d)].concat(lists));
 }

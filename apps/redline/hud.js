@@ -175,10 +175,10 @@ function rampListPlaceOf(t, maxRpm) {
     const B = HudM.rampListRect(isNum(maxRpm) && maxRpm > 0 ? maxRpm : 8000), k = t.w / IW;
     return { x: Math.round(t.x + B.x * k), y: Math.round(t.y + B.y * k), w: Math.round(B.w * k), h: Math.round(B.h * k) };
 }
-/** Ramp's cold-start list: the glass's upper left corner, 1:1. */
+/** Ramp's cold-start list: the glass's left edge, COLD_LIST_DOWN under its top corner, 1:1 (RAMP_COLD_W wide). */
 function coldListPlaceOf() {
     const G = SCENE.glass;
-    return { x: G.x + COLD_LIST_IN, y: G.y + COLD_LIST_IN, w: HudM.RAMP_LIST_W + 2 * HudM.RAMP_LIST_PAD, h: HudM.RAMP_LIST_H };
+    return { x: G.x + COLD_LIST_IN, y: G.y + COLD_LIST_IN + COLD_LIST_DOWN, w: HudM.RAMP_COLD_W + 2 * HudM.RAMP_LIST_PAD, h: HudM.RAMP_LIST_H };
 }
 /** The boost bar over Ramp's shift lights: the Ramp layout and its setting on (the default). */
 function boostBarOn(settings) { return settings.get('hudStyle') === 'ramp' && settings.get('hudBoostBar') !== false; }
@@ -202,7 +202,9 @@ const NAV_RAMP_GAP = 25;
 const NAV_RIGHT_PAD = 2;
 // Ramp: the cold-start list this far in from the glass's upper left corner; the tyre widget's ink this far right of the
 // main list (its top level with the gear's)
-const COLD_LIST_IN = 8, TYRES_GAP = 12;
+const COLD_LIST_IN = 8, TYRES_GAP = 52;
+// (the cold-start list this much further down, 2026-11-30)
+const COLD_LIST_DOWN = 60;
 // the tyre widget's ink: from this x in its picture (measured once, from its sample)
 let tyreInkX = null;
 function tyreInkLeft(settings) {
@@ -217,13 +219,13 @@ function tyreInkLeft(settings) {
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
-// the glass the driver sees whole: the test pattern's 120 px frame on the G21, 50 px more at the top on a G01 (its
-// owner, 2026-11-30)
-const GLASS = { x: 120, y: 70, w: 560, h: 290 };
+// the glass the driver sees whole: the test pattern's 120 px frame on the G21; on a G01 50 px more at the top and 60
+// more at the bottom (its owner, 2026-11-30)
+const GLASS = { x: 120, y: 70, w: 560, h: 350 };
 /** The part of the HUD's 800x480 scene seen through the windshield, measured from car photos by bimmer-lab
  * (github.com/bimmer-lab/apps shared/visible.js, MIT, 2026-11-05; it moves with the driver's eye height). */
-// (50 px more at the top on a G01, as the glass above)
-const HUD_WINDOW = { x: 120, y: 50, w: 485, h: 328 };
+// (50 px more at the top and 60 more at the bottom on a G01, as the glass above)
+const HUD_WINDOW = { x: 120, y: 50, w: 485, h: 388 };
 /*
  * The HUD's scene: iDrive 7's 800x480, of which only part is seen (above), or the size cluster-render names
  * in its hello (iDrive 8: "hud:353x203", all of it shown, above the HUD's own speed bar: no BMW speed in it).
@@ -251,9 +253,8 @@ const overlapOf = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.ma
  * right-aligned with the scale's last number (the 8 at 8,000 rpm: maxRpm, the tach's top) (placeOf's rectangle holds the rev bar, gear,
  * readouts, grade and arrows), so they follow the tach's Size / Position; "hudNavX" / "hudNavY" move them from
  * there. BMW's speed at the bottom left is not avoided: move the whole HUD right (Position) to clear it.
- * When there's no room under the tach on the glass (a big or low tach, iDrive 8's small HUD), the first place
- * that's clear of it and on the glass: above it, then the glass's bottom right corner, right of the tach, left of
- * it; then one only clear of it; with nowhere clear, the place that covers least of it.
+ * Always under the tach, whatever its Size and Position (they once moved above it or to a corner when it was low:
+ * turned off 2026-11-30); a tach low enough pushes them to the scene's bottom edge.
  */
 function navPlaceOf(settings, maxRpm, tyres) {
     const w = HudNav.NW, h = HudNav.NH, t = placeOf(settings), ramp = settings.get('hudStyle') === 'ramp';
@@ -270,17 +271,9 @@ function navPlaceOf(settings, maxRpm, tyres) {
     const spot = (x, y) => at(clamp(x, NAV_GAP, SCENE.w - w - NAV_GAP), clamp(y, NAV_GAP, SCENE.h - h - NAV_GAP));
     const k = t.w / IW, gap = ramp ? NAV_RAMP_GAP : NAV_GAP;
     const cx = ramp ? t.x + (HudM.rampScaleRight(isNum(maxRpm) && maxRpm > 0 ? maxRpm : 8000) + 1) * k + NAV_RIGHT_PAD - w : t.x + (t.w - w) / 2 + NAV_SHIFT;
-    const corner = spot(SCENE.navRight - w, SCENE.navBottom - h);
-    const tries = [spot(cx, t.y + t.h + gap),               // under the tach
-        spot(cx, t.y - h - NAV_GAP),                        // above it
-        corner,
-        spot(t.x + t.w + NAV_GAP, corner.y),                // right of it
-        spot(t.x - w - NAV_GAP, corner.y)];                 // left of it
-    // clear of the tach and on the glass (within NAV_SLACK px of its edges) first, then just clear of the tach
-    const G = SCENE.glass;
-    const onGlass = (r) => r.x >= G.x - NAV_SLACK && r.y >= G.y - NAV_SLACK && r.x + r.w <= G.x + G.w + NAV_SLACK && r.y + r.h <= G.y + G.h + NAV_SLACK;
-    let best = tries.find((r) => overlapOf(r, t) === 0 && onGlass(r)) || tries.find((r) => overlapOf(r, t) === 0);
-    if (!best) { best = tries[0]; tries.forEach((r) => { if (overlapOf(r, t) < overlapOf(best, t)) best = r; }); }
+    // always under the tach: they never jump above it or to a corner when the tach is lowered (2026-11-30); low
+    // enough, they're held at the scene's bottom
+    const best = spot(cx, t.y + t.h + gap);
     return at(best.x + dx, best.y + dy);
 }
 /** The directions' alignment in their box: right on Ramp (on the scale's 8), else centred. */
@@ -918,8 +911,8 @@ function start(ctx, src) {
      * tach's scale, moved with it), the cold-start one (LIMIT, the temperatures) in the glass's upper left. Made while
      * the tach shows on Ramp and the list has rows, redrawn when a row changes.
      */
-    const listLayer = (name, placeOf) => {
-        const W = HudM.RAMP_LIST_W + 2 * HudM.RAMP_LIST_PAD, H = HudM.RAMP_LIST_H;
+    const listLayer = (name, placeOf, lw) => {
+        const W = lw + 2 * HudM.RAMP_LIST_PAD, H = HudM.RAMP_LIST_H;
         const L = { ref: 0, cur: null, last: '', failedAt: -Infinity, refusedLogged: false };
         L.drop = () => { if (cr && L.ref) cr.drop(L.ref); L.ref = 0; L.last = ''; };
         L.failed = (why) => { log.warn('hud: ' + name + ' layer ' + why + ', made again in ' + NAV_RETRY_MS / 1000 + ' s'); L.drop(); L.failedAt = monoMs(); };
@@ -936,13 +929,13 @@ function start(ctx, src) {
             const key = items.map((it) => it.label + '=' + it.value + '/' + it.tone).join('|') + '|' + o.palette + '|' + o.labels;
             if (key === L.last) return;
             L.cur.clear();
-            HudM.drawRampList(L.cur, items, Draw.PALETTES[o.palette] || Draw.PALETTES.colour, o);
+            HudM.drawRampList(L.cur, items, Draw.PALETTES[o.palette] || Draw.PALETTES.colour, o, lw);
             if (cr.pixels(L.ref, null, asBuffer(L.cur.d))) L.last = key;
         };
         return L;
     };
-    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()));
-    const coldList = listLayer('cold-start readouts', () => coldListPlaceOf());
+    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()), HudM.RAMP_LIST_W);
+    const coldList = listLayer('cold-start readouts', () => coldListPlaceOf(), HudM.RAMP_COLD_W);
     const drawLists = (f) => {
         if (!f || !f.opts || f.opts.style !== 'ramp') { mainList.drop(); coldList.drop(); return; }
         const items = (f.readouts || []).filter((it) => !it.bar);
@@ -1048,10 +1041,10 @@ function start(ctx, src) {
         }
         // Ramp's readout lists: the main one under the gear, the cold-start one in the glass's upper left (samples)
         if (so.style === 'ramp') {
-            const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour, LW = HudM.RAMP_LIST_W + 2 * HudM.RAMP_LIST_PAD, LH = HudM.RAMP_LIST_H;
-            [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST PSI', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }]],
-                [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }, { label: 'WATER', value: '41°', tone: 'cold' }]]].forEach((L) => {
-                const lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so);
+            const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour, LH = HudM.RAMP_LIST_H;
+            [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST PSI', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }], HudM.RAMP_LIST_W],
+                [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }, { label: 'WATER', value: '41°', tone: 'cold' }], HudM.RAMP_COLD_W]].forEach((L) => {
+                const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2]);
                 if (L[0].w === LW) cv.blit(lc, L[0].x, L[0].y); else cv.drawImage(lc.d, LW, LH, L[0].x, L[0].y, L[0].w, L[0].h);
             });
         }

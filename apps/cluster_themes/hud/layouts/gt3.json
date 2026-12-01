@@ -3,7 +3,7 @@
   "name": "GT3 - map only",
   "theme": "gt3",
   "slots": [],
-  "_about": "g01-apps: GT3 cut down to the map alone. One widget: the black frame over BMW's gauges (y 0..660, BMW's bottom row shows below it), with the map window cut full height (hole 524,0 872x660) over the map waze-on-cluster draws at 416,0 1088x660 on the panel. No readouts, no lights, no rev bar: nothing else is drawn, so the cluster shows no speed while it is on. Removed from jonthepilot's GT3: lights, shift_label, revs, revs_map, revs_scale, rpm_label, speed_head, speed, speed_unit, rpm_head, rpm, boost_head, boost, boost_unit, shift_head, shift_at, gear_head, gear, water_label, water, oil_label, oil, badge, and the frame's boxes.",
+  "_about": "g01-apps: GT3 cut down to the map alone. One widget: the black frame over BMW's gauges (y 0..652, 5 px above the top of BMW's drive-mode text, about y 657, which shows below it), with the map window cut full height (hole 524,0 872x652) over the map waze-on-cluster draws at 416,0 1088x652 on the panel. No readouts, no lights, no rev bar: nothing else is drawn, so the cluster shows no speed while it is on. Removed from jonthepilot's GT3: lights, shift_label, revs, revs_map, revs_scale, rpm_label, speed_head, speed, speed_unit, rpm_head, rpm, boost_head, boost, boost_unit, shift_head, shift_at, gear_head, gear, water_label, water, oil_label, oil, badge, and the frame's boxes.",
   "widgets": [
     {
       "id": "frame",
@@ -13,13 +13,13 @@
       "x": 0,
       "y": 0,
       "w": 1920,
-      "h": 660,
+      "h": 652,
       "color": "bg",
       "hole": [
         524,
         0,
         872,
-        660
+        652
       ],
       "holeWhen": "mapUp",
       "holeInset": 6,

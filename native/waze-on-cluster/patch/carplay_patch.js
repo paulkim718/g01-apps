@@ -146,15 +146,16 @@ var SHIPPED = {
  * it from a build's stock geometry. */
 /* Every geometry this tool writes has this physical size, which tells it
  * from a build's stock geometry. */
-/* g01-apps: 1088x660, the map drawn full height on the panel under Cluster
- * Themes (waze-on-cluster.conf map_rect 416,0,1088,660), 1:1. */
-var RES_DEFAULT = { w: 1088, h: 660, mmw: 138, mmh: 84 };
+/* g01-apps: 1088x652, the map drawn on the panel under Cluster Themes from the
+ * top edge to 5 px above BMW's drive-mode text (waze-on-cluster.conf map_rect
+ * 416,0,1088,652), 1:1. */
+var RES_DEFAULT = { w: 1088, h: 652, mmw: 138, mmh: 83 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
- * everything 1.37x tall, the map stretched, the turn banner flat). 138x84 mm
- * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x61 mm,
- * are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 61]];
+ * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
+ * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
+ * 138x61 mm, are still known as ours. */
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 84], [138, 61]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
@@ -162,7 +163,7 @@ var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 61]];
  * rewrites it. */
 /* g01-apps: the raised safe area (504x430, its top 10 px below the top of
  * the 1088x480 map area, which sits at panel y 120) at the same place on the
- * cluster in the 1088x660 frame drawn from panel y 0: CarPlay's banner and
+ * cluster in the 1088x652 frame drawn from panel y 0: CarPlay's banner and
  * the map's centre stay where they were. */
 var SAFE_DEFAULT = { x: 286, y: 130, w: 504, h: 430 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];

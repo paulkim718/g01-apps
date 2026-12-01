@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+0.6.26 (g01-apps): Patch writes the 1088x652 map at 138x83 mm; earlier patches are prompted to patch again.
+
+
 0.6.25 (g01-apps): a CarPlay patch with another physical size than 138x84 mm (patchd's `mm`) shows Update needed, so Patch writes the corrected one.
 
 

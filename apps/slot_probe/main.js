@@ -169,12 +169,18 @@ mgu.run({
                 gridOn = wantGrid;
             }
         };
-        setInterval(() => { try { cr.status(); sync(); } catch (e) { log.warn('slot probe: ' + e.message); } }, 1000);
+        let askedAt = 0;
+        setInterval(() => {
+            try {
+                const every = (+ctx.settings.get('every') || 1) * 1000;   // the setting "Read the slot table every"
+                if (Date.now() - askedAt >= every - 50) { askedAt = Date.now(); cr.status(); }
+                sync();
+            } catch (e) { log.warn('slot probe: ' + e.message); }
+        }, 1000);
 
         ctx.ui.onClick('BTN_TABLE', () => { wantTable = !wantTable; sync(); });
         ctx.ui.onClick('BTN_B105', () => { wantGrid = wantGrid === 'badge105' ? null : 'badge105'; sync(); });
         ctx.ui.onClick('BTN_B103', () => { wantGrid = wantGrid === 'badge103' ? null : 'badge103'; sync(); });
-        ctx.ui.onClick('BTN_OFF', () => { wantTable = false; wantGrid = null; sync(); });
 
         // the centre screen: the whole table, and what the cluster drawings are doing
         ctx.loop('MAIN', 2, () => {

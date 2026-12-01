@@ -98,64 +98,7 @@ const ticks = async (k) => { for (let i = 0; i < (k || 20); i++) await new Promi
         return { ctx, clicks, panic: (on) => panicFns.forEach((fn) => fn(on, 'test')), feed: (f, v) => watch[f](v), render: async () => { await frame(); return texts; } };
     };
 
-    // Service: no CBS reset while Stop all is on
-    {
-        const MAIN = path.join(ROOT, 'apps', 'service', 'main.js');
-        const SPEC = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'service', 'app.json'), 'utf8'));
-        const realInterval = global.setInterval;
-        global.setInterval = () => 0;
-        const start = async (panicOn) => {
-            delete require.cache[MAIN];
-            require(MAIN);
-            const S = {};
-            SPEC.settings.forEach((s) => { S[s.key] = s.default; });
-            Object.assign(S, { demo: 'off', resetOn: true });
-            const c = ctxFor(S);
-            await app.start(c.ctx);
-            await ticks();
-            c.feed('cbsDataServiceList', [{ cBSDataServiceListEntry: { cBSIdentifier: 3, cBSColor: 'YELLOW', cBSServiceName: 'Brake fluid', cBSServiceWay: '', cBSServiceDate: '11/2026' } }]);
-            await c.render();
-            if (panicOn) c.panic(true);
-            return c;
-        };
-        uds = (target, sid, data) => (sid === 0x22 && data[0] === 0x10 && data[1] === 0x02 ? [0x62, 0x10, 0x02, 0x03, 0x00, 0x00] : [0x7F, sid, 0x31]);
-        let c = await start(false);
-        sent.length = 0;
-        await c.clicks.BTN_RESET(); await ticks();
-        ok(sent.some((r) => r[1] === 0x22 && r[2] === 0x10 && r[3] === 0x02), 'Service: without Stop all, Reset asks the cluster (control)');
-        c = await start(true);
-        sent.length = 0;
-        await c.clicks.BTN_RESET(); await ticks();
-        await c.clicks.BTN_RESET(); await ticks();
-        const t = await c.render();
-        ok(sent.length === 0 && t.some((x) => /Stopped by Stop all/.test(x)), 'Service: with Stop all on, Reset sends nothing and says why');
-        global.setInterval = realInterval;
-        uds = null;
-    }
-
-    // Live Adjustments: the flap handed back (OEM), nothing else sent
-    {
-        const MAIN = path.join(ROOT, 'apps', 'live_adjustments', 'main.js');
-        const SPEC = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', 'live_adjustments', 'app.json'), 'utf8'));
-        delete require.cache[MAIN];
-        require(MAIN);
-        const S = {};
-        SPEC.settings.forEach((s) => { S[s.key] = s.default; });
-        const c = ctxFor(S, { spec: SPEC });
-        await app.start(c.ctx);
-        await ticks(50);
-        await c.clicks.BTN_OPEN(); await ticks(50);
-        const before = (await c.render()).join(' ');
-        c.panic(true);
-        await ticks(50);
-        const t = (await c.render()).join(' ');
-        await c.clicks.BTN_OPEN(); await ticks(50);
-        const after = (await c.render()).join(' ');
-        // (the flap's state as the page shows it: the simulated flap, as with no car)
-        ok(/FLAP SIM OPEN\b/.test(before) && /FLAP SIM OEM\b/.test(t), 'Live Adjustments: Stop all hands the flap back to the DME (OEM)');
-        ok(/FLAP SIM OEM\b/.test(after), 'Live Adjustments: Open pressed while stopped sends nothing');
-        c.panic(false);
-    }
+    // (Service's and Live Adjustments' panic checks were here; those apps are no longer in this fork)
 
     console.log('panic: ' + n + ' checks pass');
     process.exit(0);

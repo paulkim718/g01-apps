@@ -5,10 +5,10 @@ const path = require('path');
 const vm = require('vm');
 const { spawnSync } = require('child_process');
 const root = path.resolve(__dirname, '../..');
-const stage = path.join(root, 'dist/service');
+const stage = path.join(root, 'dist/redline');
 // The offline stage contains real app/runtime code and font data, never a fake SDK.
 const built = spawnSync(process.env.MGU_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
-    [path.join(__dirname, 'build.py'), '--language', 'es', '--preview-only', 'service'], { encoding: 'utf8' });
+    [path.join(__dirname, 'build.py'), '--language', 'es', '--preview-only', 'redline'], { encoding: 'utf8' });
 assert.strictEqual(built.status, 0, built.stderr);
 const kit = path.join(stage, 'source/javascript/kit');
 const { t, plural, getLanguage } = require(path.join(kit, 'i18n'));
@@ -51,25 +51,7 @@ for (const family of ['label', 'bold', 'light', 'num']) {
 }
 assert.strictEqual(fonts.get('num', 96, '1234').family, 'num');
 
-const source = fs.readFileSync(path.join(root, 'apps/service/main.js'), 'utf8');
-const context = { translate: t, getLanguage: () => 'es', plural, fonts };
-vm.createContext(context);
-vm.runInContext(source.slice(source.indexOf('const MONTHS ='), source.indexOf('\nconst W =')) + '\nthis.parse = parseDue;', context);
-vm.runInContext(source.slice(source.indexOf('const NAMES ='), source.indexOf('const DEMO =')) + '\nthis.nameOf = nameOf; this.value = value; this.usable = usable;', context);
-const now = new Date(2026, 10, 4);
-assert.strictEqual(context.parse('15.09.2027', now).text, '15 de septiembre de 2027');
-assert.strictEqual(context.parse('09/2027', now).text, 'septiembre de 2027');
-assert.strictEqual(context.parse('2027-01', now).text, 'enero de 2027');
-assert.strictEqual(context.parse('09/2027', now).left, 'en 10 meses');
-assert.strictEqual(context.parse('12/2026', now).left, 'en 1 mes');
-assert.strictEqual(context.parse('10/2026', now).left, '1 mes de retraso');
-assert.strictEqual(context.parse('11/2026', now).left, 'este mes');
-assert.strictEqual(context.parse('13/2027', now), null);
-// a Spanish iDrive's own item names and hints are drawn as the car gives them
-assert(context.usable('Líquido de frenos'));
-assert(context.usable('Inspección del vehículo según ley'));
-assert.strictEqual(context.nameOf(1, 'Aceite de motor'), 'Aceite de motor');
-assert(!context.usable('???'));
+// (the Service app's own date wording was checked here; Service is no longer in this fork)
 
 const { Canvas } = require(path.join(kit, 'canvas'));
 const { Recorder, play, atlasList } = require(path.join(kit, 'record'));
@@ -83,4 +65,4 @@ for (const opt of [{}, { align: 'center', spacing: 1 }, { align: 'right', font: 
     assert(output.png().length > 1000, 'recorded Spanish text must rasterise');
 }
 assert(atlasList.every((a) => a.f.cacheKey), 'the Spanish atlases go to the renderer under their own key');
-console.log('PASS: Spanish service dates/native texts, units, plurals, short words, atlases and GPU command text');
+console.log('PASS: Spanish units, plurals, short words, atlases and GPU command text');

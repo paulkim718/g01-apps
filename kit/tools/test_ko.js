@@ -5,10 +5,10 @@ const path = require('path');
 const vm = require('vm');
 const { spawnSync } = require('child_process');
 const root = path.resolve(__dirname, '../..');
-const stage = path.join(root, 'dist/service');
+const stage = path.join(root, 'dist/redline');
 // The offline stage contains real app/runtime code and font data, never a fake SDK.
 const built = spawnSync(process.env.MGU_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
-    [path.join(__dirname, 'build.py'), '--language', 'ko', '--preview-only', 'service'], { encoding: 'utf8' });
+    [path.join(__dirname, 'build.py'), '--language', 'ko', '--preview-only', 'redline'], { encoding: 'utf8' });
 assert.strictEqual(built.status, 0, built.stderr);
 const kit = path.join(stage, 'source/javascript/kit');
 const { t, plural } = require(path.join(kit, 'i18n'));
@@ -41,25 +41,7 @@ assert.strictEqual(fonts.get('num', 96, '1234').family, 'num');
 const f = fonts.get('label', 30, '2027년 9월');
 assert(Array.from('2027년 9월').every((ch) => f.glyphs[ch.codePointAt(0)]));
 
-const source = fs.readFileSync(path.join(root, 'apps/service/main.js'), 'utf8');
-const context = { translate: t, getLanguage: () => 'ko', plural, fonts };
-vm.createContext(context);
-vm.runInContext(source.slice(source.indexOf('const MONTHS ='), source.indexOf('\nconst W =')) + '\nthis.parse = parseDue;', context);
-vm.runInContext(source.slice(source.indexOf('const NAMES ='), source.indexOf('const DEMO =')) + '\nthis.nameOf = nameOf; this.value = value; this.usable = usable;', context);
-const now = new Date(2026, 10, 4);
-assert.strictEqual(context.parse('2027년 9월', now).text, '2027년 9월');
-assert.strictEqual(context.parse('2027년 9월 15일', now).text, '2027년 9월 15일');
-assert.strictEqual(context.parse('15.09.2027', now).text, '2027년 9월 15일');
-assert.strictEqual(context.parse('09/2027', now).left, '10개월 후');
-assert.strictEqual(context.parse('10/2026', now).left, '1개월 초과');
-assert.strictEqual(context.parse('2026년 11월', now).left, '이번 달');
-assert.strictEqual(context.parse('2027년 13월', now), null);
-assert.strictEqual(context.nameOf(1, '엔진오일'), '엔진오일');
-assert.strictEqual(context.value('2027년 9월'), '2027년 9월');
-assert(context.usable('브레이크액 교환이 필요합니다'));
-assert(!context.usable('???'));
-assert.strictEqual(t(context.nameOf(1, '???')), '엔진오일');
-assert.strictEqual(t(context.nameOf(1, '힣')), '엔진오일'); // outside the baked native-text subset
+// (the Service app's own date wording was checked here; Service is no longer in this fork)
 
 const { Canvas } = require(path.join(kit, 'canvas'));
 const { Recorder, play, atlasList } = require(path.join(kit, 'record'));
@@ -73,4 +55,4 @@ for (const opt of [{}, { align: 'center', spacing: 1 }, { align: 'right', font: 
     assert(output.png().length > 1000, 'recorded Korean text must rasterise');
 }
 assert(atlasList.some((a) => a.f.family === 'korean'));
-console.log('PASS: Korean service dates/native texts/fallbacks, units, plurals, software and GPU command text');
+console.log('PASS: Korean units, plurals, software and GPU command text');

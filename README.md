@@ -2,6 +2,12 @@
 
 <h1 align="center">Idrive Custom Apps</h1>
 
+> **This fork ([paulkim718/g01-apps](https://github.com/paulkim718/g01-apps)) keeps only Redline** (`apps/redline`), set up
+> for a G01. The other apps described below (Car Vitals, Fault Scanner, Live Data, eDrive, Service, Ambient config,
+> Brake Test, Drag Timer, Virtual Dyno, G-Force, Warm-Up, Engine Config, Transmission Config and Doom) were removed
+> on 2026-11-30 together with their tests; they are in the original repository,
+> [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps).
+
 <p align="center">
   <b>Custom apps for the BMW MGU head unit (iDrive 7), drawn by their own GPU render engine at a true 60 fps.</b><br>
   Plus a complete kit to build your own.

@@ -203,9 +203,9 @@ const NAV_RIGHT_PAD = 2;
 // Ramp: the cold-start list this far in from the glass's upper left corner; the tyre widget's ink this far right of the
 // main list (its top level with the gear's)
 const COLD_LIST_IN = 8, TYRES_GAP = 52;
-// (the cold-start list this much further down, and this much further left: the G01's glass reaches further left
-// than GLASS, 2026-11-30)
-const COLD_LIST_DOWN = 60, COLD_LIST_LEFT = 40;
+// (the cold-start list this much further down, and further left: none, the G01's glass starts at x 120 (measured,
+// 2026-11-30; 40 px further left cut it off): at x 128, y 138)
+const COLD_LIST_DOWN = 30, COLD_LIST_LEFT = 0;
 // the tyre widget's ink: from this x in its picture (measured once, from its sample)
 let tyreInkX = null;
 function tyreInkLeft(settings) {
@@ -220,13 +220,13 @@ function tyreInkLeft(settings) {
 // what the directions must never cover or sit under: BMW's limit sign and speed along the glass's bottom left
 // (2026-11-09 photos of the G21's test pattern: x ~120..340, y ~322..366), besides the tach itself
 const BMW_SPEED = { x: 116, y: 320, w: 236, h: 48 };
-// the glass the driver sees whole: the test pattern's 120 px frame on the G21; on a G01 50 px more at the top and 60
-// more at the bottom (its owner, 2026-11-30)
-const GLASS = { x: 120, y: 70, w: 560, h: 350 };
+// the glass the driver sees whole: on a G01 x 120-680, y 100-380, read off the Measure rulers through the windscreen
+// (its owner, 2026-11-30; the G21's test-pattern frame was x 120-680, y 120-360)
+const GLASS = { x: 120, y: 100, w: 560, h: 280 };
 /** The part of the HUD's 800x480 scene seen through the windshield, measured from car photos by bimmer-lab
  * (github.com/bimmer-lab/apps shared/visible.js, MIT, 2026-11-05; it moves with the driver's eye height). */
-// (50 px more at the top and 60 more at the bottom on a G01, as the glass above)
-const HUD_WINDOW = { x: 120, y: 50, w: 485, h: 388 };
+// (the G01's, measured as the glass above)
+const HUD_WINDOW = { x: 120, y: 100, w: 560, h: 280 };
 /*
  * The HUD's scene: iDrive 7's 800x480, of which only part is seen (above), or the size cluster-render names
  * in its hello (iDrive 8: "hud:353x203", all of it shown, above the HUD's own speed bar: no BMW speed in it).

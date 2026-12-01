@@ -389,7 +389,7 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
     ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,OIL,WATER,GEARBOX', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
     ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000))) <= 1 && L.y > t.y + (M.RP.y0 + 18) && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
-    ok(C.x === Hud.GLASS.x + 8 - 40 && C.y === Hud.GLASS.y + 8 + 60 && C.w === M.RAMP_LIST_W - 30 + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list 40 px left of the glass\'s edge, 60 px under its corner, 30 px narrower (' + JSON.stringify(C) + ')');
+    ok(C.x === 128 && C.y === 138 && C.w === M.RAMP_LIST_W - 30 + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list just inside the glass\'s left edge, at y 138, 30 px narrower (' + JSON.stringify(C) + ')');
     // clear of the tach as drawn (its climb and the 0), its rows drawn in it
     const cc = new Canvas(C.w, C.h); cc.snapText = true;
     M.drawRampList(cc, [{ label: 'GEARBOX', value: '40°', tone: 'cold' }, { label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'WATER', value: '30°', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }], require(path.join(APP, 'hud-draw')).PALETTES.colour, o, M.RAMP_COLD_W);
@@ -639,13 +639,13 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     // placement and the windshield's window
     const at = (o) => Hud.placeOf(settingsOf(o));
     ok(JSON.stringify(at({})) === JSON.stringify({ x: 200, y: 140, w: 400, h: 130 }) && Object.keys(Hud.outsideGlass(at({}))).length === 0, 'place: default fully on the glass');
-    ok(Hud.outsideGlass(at({ hudSize: 140 })).right === 75 && Hud.outsideGlass(at({ hudY: -110 })).top === 20, 'place: off the glass, per side (the G01\'s glass: seen from y 50)');
+    ok(Hud.outsideGlass(at({ hudSize: 140, hudX: 40 })).right === 40 && Hud.outsideGlass(at({ hudY: -60 })).top === 20, 'place: off the glass, per side (the G01\'s glass: seen from y 100)');
     // 2.0.27: smaller, further right and further down (a small tach in the glass's bottom right corner)
     ok(JSON.stringify(at({ hudSize: 40, hudX: 280, hudY: 220 })) === JSON.stringify({ x: 600, y: 360, w: 160, h: 52 }) && at({ hudSize: 30, hudX: 400, hudY: 400 }).w === 160 && at({ hudSize: 30, hudX: 400, hudY: 400 }).x === 600,
         'place: down to 40 %, right to +280, down to +220 (and no further)');
     // Minimal's dots can go up over BMW's own ramp (2026-11-10, an X3 M40i): Up reaches -120, and the empty top of its
     // picture isn't counted as off the glass
-    ok(at({ hudY: -120 }).y === 20 && Hud.outsideGlass(at({ hudY: -110 }), 'minimal').top === 11 && Hud.outsideGlass(at({ hudY: -90 }), 'minimal').top === undefined, 'place: Minimal up to -120, only its empty top (above the D / S / M letter) not counted off the glass');
+    ok(at({ hudY: -120 }).y === 20 && Hud.outsideGlass(at({ hudY: -60 }), 'minimal').top === 11 && Hud.outsideGlass(at({ hudY: -40 }), 'minimal').top === undefined, 'place: Minimal up to -120, only its empty top (above the D / S / M letter) not counted off the glass');
     // reaction time: a slow climb takes the lead as asked; a fast one only the 800 rpm it really had
     ok(Hud.reactionMs({ rate: 1000, target: 6000, lead: 300 }, 6000) === 300, 'reaction: on time at 1000 rpm/s');
     ok(Hud.reactionMs({ rate: 4000, target: 6000, lead: 300 }, 6000) === 200 && Hud.reactionMs({ rate: 4000, target: 6000, lead: 300 }, 6200) === 250, 'reaction: capped lead on a fast climb');

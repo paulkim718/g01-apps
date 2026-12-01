@@ -101,6 +101,8 @@ let r = Hud.readoutsFor({ rpm: 5500, oil: 40, coolant: 90 }, 70, 1.2, { rpm: 450
     // Ramp's cold-start list: LIMIT, GEARBOX, WATER, OIL
     const rr = Hud.readoutsFor({ rpm: 900, oil: 30, coolant: 30 }, 30, 0.1, { rpm: 4500, cold: true }, Object.assign({}, o, { style: 'ramp', smartTemps: false }), x).filter((it) => it.coldStart).map((it) => it.label);
     ok(rr.join(',') === 'LIMIT,GEARBOX,WATER,OIL', 'ramp: the cold-start list LIMIT, GEARBOX, WATER, OIL (' + rr + ')');
+    const rv = Hud.readoutsFor({ rpm: 900, oil: 30, coolant: 30 }, 30, 0.1, { rpm: 4500, cold: true }, Object.assign({}, o, { style: 'ramp', smartTemps: false }), x).filter((it) => it.coldStart);
+    ok(rv.every((it) => it.labelTone && it.tone === 'cold') && rv[0].value === '4500' && rv.slice(1).every((it) => it.value === ''), 'ramp: the cold-start list in blue, LIMIT with its rpm, the temperatures by name (' + rv.map((it) => it.label + '=' + it.value) + ')');
 }
 ok(r.length === Hud.MAX_READOUTS, 'at most ' + Hud.MAX_READOUTS + ' readouts: ' + r.length);
 ok(r.some((it) => it.label === 'OIL' && it.tone === 'cold'), 'a cold oil temperature keeps its place');
@@ -760,7 +762,7 @@ const labels = (items) => items.map((r) => r.label).join(',');
         ok(['arc', 'dial', 'standard', 'vector', 'digital', 'vfd'].every((st) => row(st).length === 5 && row(st).some((i) => i.bar)) && row('wings').length === 4, 'the power bar along the gauge, on top of four readouts (Split wings: no meter, it counts as one)');
         // Ramp: two lists of up to four each (the main one and the cold-start one), the power bar on top
         const rr = row('ramp');
-        ok(rr.some((i) => i.bar) && rr.filter((i) => !i.bar && !i.coldStart).length <= 4 && rr.filter((i) => i.coldStart).length <= 4 && rr.filter((i) => i.coldStart).length === 3, 'ramp: the power bar, the main list and all three temperatures (' + rr.map((i) => i.label).join() + ')');
+        ok(rr.some((i) => i.bar) && rr.filter((i) => !i.bar && !i.coldStart).length <= 4 && rr.filter((i) => i.coldStart).length <= 4 && rr.filter((i) => i.coldStart).length === 0, 'ramp: the power bar, the main list; warm temperatures not listed (' + rr.map((i) => i.label).join() + ')');
         ['hudShowFuel', 'hudShowHvBar'].forEach((k) => ok(Hud.PROFILE_KEYS.indexOf(k) >= 0, k + ' is a profile key'));
     }
     ok(spec.signals['de.bmw.infotainment.vehicle.CDS'].statusBattery2 === 'rs', 'CDS.statusBattery2 subscribed');

@@ -42,8 +42,9 @@ function small(cv, x, y, it, P, o, base, mode, align, vsize, fixed) {
         // fixed (Ramp's lists): the label never shrinks to fit a value ('same': the main list's, at the value's size,
         // on its baseline; the cold-start list's at its own size, 2026-11-30: GEARBOX came out smaller than the rest)
         const ls = fixed === 'same' ? vs : fixed ? lab.s : cv.textWidth ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
-        cv.text(it.label, x, fixed === 'same' ? y + 1 : y, ls, lab.c, lo);
-        cv.text(it.value, x + w, y + 1, vs, toneCol(it, P, base), { align: 'right', font: 'bold' });
+        // (labelTone: the label in the value's colour, Ramp's cold-start list)
+        cv.text(it.label, x, fixed === 'same' ? y + 1 : y, ls, it.labelTone ? toneCol(it, P, base) : lab.c, lo);
+        if (it.value) cv.text(it.value, x + w, y + 1, vs, toneCol(it, P, base), { align: 'right', font: 'bold' });
         return;
     }
     cv.text(it.label, x, y, lab.s, lab.c, { align: align, font: 'bold', spacing: 1 });
@@ -674,9 +675,9 @@ function rampMid(max) {
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
 // the main list under the gear: label and value close together (2026-11-30: the label at the value's size (19), 20 px
-// between them at the widest, BOOST -14.7); the cold-start list likewise, half the gap (2026-12-01:
-// GEARBOX and a 4500-wide value, 10 px); the cold-start list (the glass's upper left)
-const RAMP_MAIN_W = 118, RAMP_COLD_W = 130;
+// between them at the widest, BOOST -14.7); the cold-start list likewise (2026-12-01: only LIMIT keeps
+// a value: 10 px between it and a 4500; GEARBOX alone 84); the cold-start list (the glass's upper left)
+const RAMP_MAIN_W = 118, RAMP_COLD_W = 96;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)

@@ -64,7 +64,7 @@ const log = { info() {}, warn() {}, error() {} };
         if (st !== 'ramp') ok(imgs.length === 1 && cr.of('effect').length === 0, st + ': the picture, no shader (' + imgs.length + ' images)');
         else {
             // (the tach and the boost bar drawn at the size they show: 1:1)
-            const t = imgs.filter((l) => l.iw === 480 && l.w === 480)[0], b = imgs.filter((l) => l.iw === 305 && l.w === 305)[0], lists = imgs.filter((l) => l.iw === 122 || l.iw === 134);
+            const t = imgs.filter((l) => l.iw === 480 && l.w === 480)[0], b = imgs.filter((l) => l.iw === 305 && l.w === 305)[0], lists = imgs.filter((l) => l.iw === 122 || l.iw === 100);
             ok(cr.of('effect').length === 0 && t && b && b.target === 'hud' && b.klass === 'overlay' && b.y + b.h <= t.y + 3 && b.y < t.y, 'ramp: the boost bar just above the tach (' + (b && [b.x, b.y, b.w, b.h].join(',')) + ')');
             ok(lists.length >= 1 && lists.every((l) => l.target === 'hud' && l.klass === 'overlay') && lists.some((l) => l.y > t.y + 90), 'ramp: the readout list under the gear (' + lists.map((l) => [l.x, l.y].join(',')).join(' ') + ')');
         }

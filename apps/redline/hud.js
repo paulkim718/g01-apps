@@ -640,7 +640,9 @@ function readoutsFor(d, gb, boost, sp, o, x) {
         // the cold-start list: LIMIT, GEARBOX, WATER, OIL (2026-12-01)
         const COLD_ORDER = ['LIMIT', 'GEARBOX', 'WATER', 'OIL'], at = (it) => { const i = COLD_ORDER.indexOf(it.label); return i < 0 ? COLD_ORDER.length : i; };
         cold.sort((p, q) => at(p) - at(q));
-        return trim(main, HudM.RAMP_MAIN_N).concat(trim(cold));
+        // only what is cold, in blue: LIMIT with its rpm, a temperature by its name alone (2026-12-01)
+        const coldOnly = cold.filter((it) => it.tone === 'cold').map((it) => Object.assign({}, it, { labelTone: true }, it.label === 'LIMIT' ? {} : { value: '' }));
+        return trim(main, HudM.RAMP_MAIN_N).concat(trim(coldOnly));
     }
     return trim(items);
 }
@@ -1112,7 +1114,7 @@ function start(ctx, src) {
         if (so.style === 'ramp') {
             const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour;
             [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }], HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H],
-                [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }, { label: 'WATER', value: '41°', tone: 'cold' }], HudM.RAMP_COLD_W, HudM.RAMP_LIST_H]].forEach((L) => {
+                [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold', labelTone: true }, { label: 'GEARBOX', value: '', tone: 'cold', labelTone: true }, { label: 'WATER', value: '', tone: 'cold', labelTone: true }, { label: 'OIL', value: '', tone: 'cold', labelTone: true }], HudM.RAMP_COLD_W, HudM.RAMP_LIST_H]].forEach((L) => {
                 const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, LH = L[3], lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2], 'same');
                 if (L[0].w === LW) cv.blit(lc, L[0].x, L[0].y); else cv.drawImage(lc.d, LW, LH, L[0].x, L[0].y, L[0].w, L[0].h);
             });

@@ -948,15 +948,16 @@ function start(ctx, src) {
         if (!bbLayer) {
             if (monoMs() - bbFailedAt < NAV_RETRY_MS) return;
             const r = boostBarPlaceOf(rect());
-            bbLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: B.w, ih: B.h, fps: 10, sampling: 'bilinear' });
+            // drawn at the size it shows, as the tach
+            bbLayer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: 10, sampling: 'nearest' });
             if (!bbLayer) { if (!bbRefusedLogged) { bbRefusedLogged = true; log.warn('hud: boost bar layer refused by the client'); } return; }
             bbRefusedLogged = false;
-            bbCur = hudCanvas(B.w, B.h); bbLast = '';
+            bbCur = hudCanvas(r.w, r.h); bbLast = '';
         }
         const key = isNum(bb.v) ? String(Math.round(clamp((bb.v - (bb.min || 0)) / (bb.max - (bb.min || 0)), -0.01, 1.01) * 400)) : '-';
         if (key === bbLast) return;
         bbCur.clear();
-        HudM.drawBoostBar(bbCur, bb);
+        HudM.drawBoostBar(bbCur.w === B.w ? bbCur : Draw.scaled(bbCur, bbCur.w / B.w, 0, 0), bb);
         if (cr.pixels(bbLayer, null, asBuffer(bbCur.d))) bbLast = key;
     };
 
@@ -965,7 +966,7 @@ function start(ctx, src) {
      * tach's scale, moved with it), the cold-start one (LIMIT, the temperatures) in the glass's upper left. Made while
      * the tach shows on Ramp and the list has rows, redrawn when a row changes.
      */
-    const listLayer = (name, placeOf, lw, lh) => {
+    const listLayer = (name, placeOf, lw, lh, fixed) => {
         const W = lw + 2 * HudM.RAMP_LIST_PAD, H = lh;
         const L = { ref: 0, cur: null, last: '', failedAt: -Infinity, refusedLogged: false };
         L.drop = () => { if (cr && L.ref) cr.drop(L.ref); L.ref = 0; L.last = ''; };
@@ -983,12 +984,12 @@ function start(ctx, src) {
             const key = items.map((it) => it.label + '=' + it.value + '/' + it.tone).join('|') + '|' + o.palette + '|' + o.labels;
             if (key === L.last) return;
             L.cur.clear();
-            HudM.drawRampList(L.cur, items, Draw.PALETTES[o.palette] || Draw.PALETTES.colour, o, lw);
+            HudM.drawRampList(L.cur, items, Draw.PALETTES[o.palette] || Draw.PALETTES.colour, o, lw, fixed);
             if (cr.pixels(L.ref, null, asBuffer(L.cur.d))) L.last = key;
         };
         return L;
     };
-    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()), HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H);
+    const mainList = listLayer('readouts', () => rampListPlaceOf(rect(), src.maxRpm()), HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H, true);
     const coldList = listLayer('cold-start readouts', () => coldListPlaceOf(), HudM.RAMP_COLD_W, HudM.RAMP_LIST_H);
     const drawLists = (f) => {
         if (!f || !f.opts || f.opts.style !== 'ramp') { mainList.drop(); coldList.drop(); return; }
@@ -1077,8 +1078,8 @@ function start(ctx, src) {
         const r = rect();
         // where the size and position settings put the tach: drawn there at that size, blended over the pattern
         // (a scaled copy of the 400x130 picture would lose its see-through and dim parts: drawImage is opaque)
-        if (r.w === IW && r.h === IH) { const t = hudCanvas(IW, IH); drawHud(t, sample()); cv.blit(t, r.x, r.y); }
-        else Draw.drawLayer(Draw.scaled(cv, r.w / IW, r.x, r.y), sample());
+        // (at its size, as the layer draws it)
+        { const t = hudCanvas(r.w, r.h); drawHud(t, sample()); cv.blit(t, r.x, r.y); }
         // where the directions go (setting "Directions"): a sample turn at 100 %, its frame at any size; the tyre
         // widget's sample there when the directions are off and the widget isn't (on a car that sends tyres)
         const tw = HudTyres.widgetOf(settings), tyresOn = tw.show !== 'off' && settings.get('hudTyresSeen') === true;
@@ -1106,7 +1107,7 @@ function start(ctx, src) {
             const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour;
             [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }], HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H],
                 [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }, { label: 'WATER', value: '41°', tone: 'cold' }], HudM.RAMP_COLD_W, HudM.RAMP_LIST_H]].forEach((L) => {
-                const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, LH = L[3], lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2]);
+                const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, LH = L[3], lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2], L[2] === HudM.RAMP_MAIN_W);
                 if (L[0].w === LW) cv.blit(lc, L[0].x, L[0].y); else cv.drawImage(lc.d, LW, LH, L[0].x, L[0].y, L[0].w, L[0].h);
             });
         }
@@ -1351,7 +1352,13 @@ function start(ctx, src) {
         // the driving mode's setup sits elsewhere (its own size and place): the layers move there
         if (shown === 'tach') {
             const pr = rect();
-            if (rectKey(pr) !== placedKey) {
+            if (rectKey(pr) !== placedKey && cur && (pr.w !== cur.w || pr.h !== cur.h)) {
+                // another size: the pictures drawn again at it
+                cr.drop(layer); layer = 0; dropBb(); makeLayer(); if (!layer) return;
+                if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres'));
+                if (mainList.ref) cr.set(mainList.ref, rampListPlaceOf(pr, src.maxRpm()));
+                log.info('hud: made again at ' + pr.x + ',' + pr.y + ' ' + pr.w + 'x' + pr.h + ' (the driving mode\'s own size)');
+            } else if (rectKey(pr) !== placedKey) {
                 cr.set(layer, pr); placedKey = rectKey(pr);
                 if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres'));
                 if (mainList.ref) cr.set(mainList.ref, rampListPlaceOf(pr, src.maxRpm()));
@@ -1398,9 +1405,9 @@ function start(ctx, src) {
         if (first) {
             if (cr.pixels(layer, null, asBuffer(cur.d))) first = false;
         } else {
-            const rs = changedBoxes(cur.d, prev.d, IW);
+            const rs = changedBoxes(cur.d, prev.d, cur.w);
             if (!rs.length) return;
-            cr.pixels(layer, rs, packRects(cur.d, IW, rs));
+            cr.pixels(layer, rs, packRects(cur.d, cur.w, rs));
         }
         const t = prev; prev = cur; cur = t;
     });
@@ -1428,15 +1435,16 @@ function start(ctx, src) {
         const r = rect();
         // a picture, never a shader: the instrument cluster's renderer runs the HUD's shaders, and a heavy one
         // restarted the cluster on the car (1.16.1; README "HUD drawing")
-        layer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: IW, ih: IH, fps: FPS_MAX, sampling: 'bilinear' });
+        // drawn at the size it shows (1:1: sharp, no seams from the cluster's scaling; a new size makes it again)
+        layer = cr.image({ target: 'hud', klass: 'overlay', z: 0, x: r.x, y: r.y, w: r.w, h: r.h, iw: r.w, ih: r.h, fps: FPS_MAX, sampling: 'nearest' });
         if (!layer) { log.warn('hud: tach layer refused by the client'); return; }
         placedKey = rectKey(r);
-        cur = hudCanvas(IW, IH); prev = hudCanvas(IW, IH); first = true; lastKey = '';
+        cur = hudCanvas(r.w, r.h); prev = hudCanvas(r.w, r.h); first = true; lastKey = '';
     }
 
     const showTach = safe('tach', () => {
         const r = rect();
-        if (shown === 'tach') { if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres')); if (mainList.ref) cr.set(mainList.ref, rampListPlaceOf(r, src.maxRpm())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
+        if (shown === 'tach') { if (layer && cur && (r.w !== cur.w || r.h !== cur.h)) { cr.drop(layer); layer = 0; dropBb(); makeLayer(); } else if (layer) { cr.set(layer, r); placedKey = rectKey(r); } if (navLayer) cr.set(navLayer, navPlaceOf(placeView(), src.maxRpm(), corner === 'tyres')); if (mainList.ref) cr.set(mainList.ref, rampListPlaceOf(r, src.maxRpm())); if (bbLayer) cr.set(bbLayer, boostBarPlaceOf(r)); return; }
         dropLayer();
         // hidden by the driving mode: no layer yet, the timer makes it when the mode allows
         // (or the car off or switching on / off: the timer makes it once that's over, holdOff)

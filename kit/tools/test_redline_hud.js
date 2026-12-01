@@ -405,6 +405,15 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     let ink = 999; for (let y = 0; y < N.NH; y++) for (let x = 0; x < N.NW; x++) if (tc.d[(y * N.NW + x) * 4 + 3] > 20) ink = Math.min(ink, x);
     ok(Math.abs(ty.y - (t.y + (M.RP.y0 + 18 - 27) * t.w / Draw.IW)) <= 1 && ty.x + ink >= L.x + L.w + 10, 'ramp: the tyre widget level with the gear, right of the main list (' + JSON.stringify(ty) + ', ink from ' + (ty.x + ink) + ')');
     ok(nv.y + 73 >= 374 && nv.y + 73 <= 376 && nv.y >= L.y + L.h, 'ramp: the directions\' bottom level with BMW\'s speed (y 375), under the main list (' + JSON.stringify(nv) + ')');
+    // the gear on whole pixels at the HUD's size (120 %): every pixel of P and the digits fully on or off; the 4 open,
+    // its right stem the full height (2026-11-30)
+    {
+        const gc = new Canvas(400, 40), soft = [];
+        '0123456789P'.split('').forEach((ch, i) => { gc.clear(); M.pxSqText(Draw.scaled(gc, 1.2, 0, 0), ch, 30, 2, 27, [255, 255, 255, 255], 'center'); let n = 0; for (let q = 3; q < gc.d.length; q += 4) if (gc.d[q] > 0 && gc.d[q] < 255) n++; if (n) soft.push(ch + ':' + n); if (ch === '4') { let top = 0, col = 0; for (let x = 0; x < 400; x++) if (gc.d[(3 * 400 + x) * 4 + 3]) top++; for (let y = 0; y < 40; y++) for (let x = 40; x < 60; x++) if (gc.d[(y * 400 + x) * 4 + 3]) { col = Math.max(col, y); } ok(top > 0 && col >= 33, 'the gear\'s 4: open, its right stem the full height (' + top + ', ' + col + ')'); } });
+        ok(soft.length === 0, 'the gear on whole pixels at 120 % (' + soft.join(' ') + ')');
+        const lc = new Canvas(M.RAMP_MAIN_W + 4, M.RAMP_MAIN_H), ink = (v) => { lc.clear(); M.drawRampList(lc, [{ label: 'BOOST', value: v, tone: 'text' }], Draw.PALETTES.colour, o, M.RAMP_MAIN_W, true); let t = 99, b = -1; for (let y = 0; y < lc.h; y++) for (let x = 0; x < 30; x++) if (lc.d[(y * lc.w + x) * 4 + 3] > 40) { t = Math.min(t, y); b = Math.max(b, y); } return b - t; };
+        ok(ink('1.5') === ink('16.0') && ink('16.0') === ink('-14.7'), 'the main list: BOOST the same size whatever its value (' + [ink('1.5'), ink('16.0'), ink('-14.7')] + ')');
+    }
     const fonts = require(path.join(ROOT, 'kit', 'runtime', 'fonts'));
     ok([13, 16, 19].every((sz) => fonts.get('bold', sz, 'OIL').size === sz), 'labels (13, 16) and list values (19): baked at their size, drawn 1:1');
     // the bold atlases carry a content key: the GPU renderer (shared by every app, kept running) reuses an atlas by

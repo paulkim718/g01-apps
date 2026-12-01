@@ -32,14 +32,14 @@ function fitLabel(cv, text, x, y, size, col, room, opts) {
     cv.text(text, x, y, room ? Theme.fitSize(cv, text, size, room, lo) : size, col, lo);
 }
 /** A small readout: label then value on one line (row) or label over value (stack); align 'left' | 'right' | 'center'. */
-function small(cv, x, y, it, P, o, base, mode, align, vsize) {
+function small(cv, x, y, it, P, o, base, mode, align, vsize, fixed) {
     const vs = vsize || 19;
     const lab = labelOf(o, base);
     if (mode === 'row') {
         // label at x, value right-aligned at the row's right edge (x + w); a label too long for the room the
         // value leaves (GEARBOX 120°, BOOST in kPa) is drawn smaller, down to 8 px, rather than run into it
         const w = align, lo = { font: 'bold', spacing: 1 };
-        const ls = cv.textWidth ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
+        const ls = cv.textWidth && !fixed ? Theme.fitSize(cv, it.label, lab.s, w - cv.textWidth(it.value, vs, { font: 'bold' }) - 4, lo) : lab.s;
         cv.text(it.label, x, y, ls, lab.c, lo);
         cv.text(it.value, x + w, y + 1, vs, toneCol(it, P, base), { align: 'right', font: 'bold' });
         return;
@@ -465,7 +465,7 @@ function rBand(cv, s0, s1, max, c) {
  * N P R D M S. h tall, a width of 0.6 h, the stroke t. Returns false (drawing nothing) for a character it has no
  * shape for.
  */
-const SQ = { 0: 'abcdef', 2: 'abged', 3: 'abgcd', 4: 'g', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd', '-': 'g', S: 'afgcd', P: 'abfge', N: 'efbc', R: 'abfge', M: 'efabc', D: 'abcdef' };
+const SQ = { 0: 'abcdef', 2: 'abged', 3: 'abgcd', 4: 'fg', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd', '-': 'g', S: 'afgcd', P: 'abfge', N: 'efbc', R: 'abfge', M: 'efabc', D: 'abcdef' };
 /** A character's width at h: wide (the G80's digits are about 1.2 times as wide as tall); a 1 and a dot narrow. */
 const sqAdv = (ch, h) => (ch === '.' ? sqT(h) : ch === '1' ? h * 0.55 : h * 1.15);
 const sqT = (h) => Math.max(1.9, h * 0.25);
@@ -489,12 +489,8 @@ function sqGlyph(cv, ch, x, y, h, c) {
     if (ch === 'N') diag(x + t * 0.4, y, x + w - t * 0.4, y + h);
     if (ch === 'R') diag(x + w * 0.35, y + hh, x + w + t * 0.45, y + h);
     if (ch === 'M') cv.fillRect(x + w / 2 - t / 2, y, t, hh, c);
-    // 4: a slant from the right stem's top down to the bar's left end (the G80's closed 4)
-    if (ch === '4') {
-        const sx = x + w * 0.8 - t;     // the stem, with the bar running past it
-        cv.fillRect(sx, y, t, h, c);
-        cv.quad([[sx - t * 0.9, y], [sx + t * 0.6, y], [x + t * 1.6, y + hh - t / 2], [x, y + hh - t / 2]], c);
-    }
+    // 4: open, its right stem the full height (2026-11-30; was the G80's closed 4 with a slant, soft at this size)
+    if (ch === '4') cv.fillRect(x + w - t, y, t, h, c);
     return true;
 }
 const SQ_GAP = 0.22;
@@ -517,11 +513,48 @@ const pixWidth = (str, h) => { str = String(str); let w = 0; for (const ch of st
 /** str in pixel squared digits (pixGlyph), top at y, from x (align 'left' | 'center' | 'right'), on whole pixels. */
 function pixText(cv, str, x, y, h, c, align) {
     str = String(str);
-    const wAll = pixWidth(str, h);
-    let px = Math.round(align === 'center' ? x - wAll / 2 : align === 'right' ? x - wAll : x);
-    const py = Math.round(y);
-    for (const ch of str) { pixGlyph(cv, ch, px, py, h, c); px += pixAdv(ch, h) + Math.round(h * SQ_GAP); }
-    return wAll;
+    // (on the device's pixels under hud-draw's scaled(): sized and placed there, sharp at any HUD size)
+    const D = devOf(cv), H = Math.round(h * D.k), X = D.X(x);
+    const wAll = pixWidth(str, H);
+    let px = Math.round(align === 'center' ? X - wAll / 2 : align === 'right' ? X - wAll : X);
+    const py = Math.round(D.Y(y));
+    for (const ch of str) { pixGlyph(D.cv, ch, px, py, H, c); px += pixAdv(ch, H) + Math.round(H * SQ_GAP); }
+    return wAll / D.k;
+}
+/**
+ * Where a drawing really lands: the canvas under hud-draw's scaled() (its pixels, and the scale and offset to them),
+ * or the canvas itself. Whole-pixel shapes are placed and sized on those pixels, so they stay sharp at any HUD size.
+ */
+const devOf = (cv) => (cv.raw ? { cv: cv.raw, k: cv.k, X: (x) => cv.ox + x * cv.k, Y: (y) => cv.oy + y * cv.k } : { cv: cv, k: 1, X: (x) => x, Y: (y) => y });
+/**
+ * A squared character on whole pixels (the gear; 2026-11-30): the strokes round(h / 4) wide, the middle bar on a
+ * whole pixel, every straight edge sharp; N and R keep their diagonal, D its cut corners.
+ */
+function pxSqGlyph(cv, ch, x, y, h, c) {
+    const w = Math.round(sqAdv(ch, h)), t = Math.max(2, Math.round(sqT(h))), m = Math.round((h - t) / 2);
+    if (ch === '1') { cv.fillRect(x + w - t, y, t, h, c); cv.fillRect(x + Math.round(w * 0.15), y, w - Math.round(w * 0.15), t, c); return true; }
+    const on = SQ[ch];
+    if (on === undefined) return false;
+    const R = { a: [x, y, w, t], g: [x, y + m, w, t], d: [x, y + h - t, w, t], f: [x, y, t, m + t], b: [x + w - t, y, t, m + t], e: [x, y + m, t, h - m], c: [x + w - t, y + m, t, h - m] };
+    if (ch === 'D') { R.a = [x, y, w - t, t]; R.d = [x, y + h - t, w - t, t]; R.b = [x + w - t, y + t, t, m]; R.c = [x + w - t, y + m, t, h - m - t]; }
+    for (const k of on) { const r = R[k]; cv.fillRect(r[0], r[1], r[2], r[3], c); }
+    if (ch === 'D') { cv.quad([[x + w - t, y], [x + w, y + t], [x + w - t, y + t]], c); cv.quad([[x + w - t, y + h - t], [x + w, y + h - t], [x + w - t, y + h]], c); }
+    const diag = (x0, y0, x1, y1) => cv.quad([[x0, y0], [x0 + t * 1.1, y0], [x1, y1], [x1 - t * 1.1, y1]], c);
+    if (ch === 'N') diag(x + t * 0.4, y, x + w - t * 0.4, y + h);
+    if (ch === 'R') diag(x + w * 0.35, y + m + t / 2, x + w + t * 0.45, y + h);
+    if (ch === 'M') cv.fillRect(x + Math.round(w / 2 - t / 2), y, t, m + t, c);
+    if (ch === '4') cv.fillRect(x + w - t, y, t, h, c);
+    return true;
+}
+/** str in pxSqGlyph's characters, top at y, h tall (both in the drawing's units), from x (align as sqText). */
+function pxSqText(cv, str, x, y, h, c, align) {
+    str = String(str);
+    const D = devOf(cv), H = Math.round(h * D.k), gap = Math.round(H * SQ_GAP);
+    let wAll = 0; for (const ch of str) wAll += Math.round(sqAdv(ch, H)); wAll += Math.max(0, str.length - 1) * gap;
+    const X = D.X(x);
+    let px = Math.round(align === 'center' ? X - wAll / 2 : align === 'right' ? X - wAll : X);
+    const py = Math.round(D.Y(y));
+    for (const ch of str) { pxSqGlyph(D.cv, ch, px, py, H, c); px += Math.round(sqAdv(ch, H)) + gap; }
 }
 /** The width sqText takes for str at h. */
 const sqWidth = (str, h) => { str = String(str); let w = 0; for (const ch of str) w += sqAdv(ch, h); return str.length ? w + (str.length - 1) * h * SQ_GAP : 0; };
@@ -638,9 +671,9 @@ function rampMid(max) {
  * tach picture's coordinates, centred under the gear (it runs past the picture's bottom, hence its own layer).
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
-// the main list under the gear: label and value close together (2026-11-30: 28 px narrower twice; a BOOST of 10 psi
-// and up draws its label a size smaller to fit); the cold-start list (the glass's upper left)
-const RAMP_MAIN_W = 76, RAMP_COLD_W = 102;
+// the main list under the gear: label and value close together (2026-11-30: 28 px narrower twice, then 10 px back so
+// BOOST keeps its size up to 99.9 psi: nothing in it changes size); the cold-start list (the glass's upper left)
+const RAMP_MAIN_W = 86, RAMP_COLD_W = 102;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)
@@ -650,8 +683,9 @@ function rampListRect(max) {
     return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };
 }
 /** A list's rows on its own canvas (w + pads wide; RAMP_LIST_W by default): label left, value right, in their tones. */
-function drawRampList(cv, items, P, o, w) {
-    (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', w || RAMP_LIST_W));
+function drawRampList(cv, items, P, o, w, fixed) {
+    // fixed: the labels at their size whatever the value (the main list; the cold-start one fits a long one)
+    (items || []).slice(0, RAMP_LIST_N).forEach((it, k) => small(cv, RAMP_LIST_PAD, RAMP_LIST_PAD + 16 + k * RAMP_ROW, it, P, o, RC.text, 'row', w || RAMP_LIST_W, null, fixed));
 }
 function drawRamp(cv, f, layer, h) {
     const o = f.opts, d = f.d, cue = f.cue, BG = layer !== 'fg', fg = layer !== 'bg', max = f.max;
@@ -728,7 +762,7 @@ function drawRamp(cv, f, layer, h) {
     if (f.chip) ring(cv, gx, gy + 16, 20, 50, f.chip, h.P);
     const gearC = cue.limiter && f.blink ? RC.red : RC.text;
     if (o.gear) {
-        if (sq) sqText(cv, h.gearText(d), gx, gy, 27, gearC, 'center');
+        if (sq) pxSqText(cv, h.gearText(d), gx, gy, 27, gearC, 'center');
         else cv.text(h.gearText(d), gx, foot, 42, gearC, { align: 'center', font: h.gearFont(o) });
     }
     if (f.mode && o.gear) cv.text(f.mode, gx + 22, gy + 11, 14, withAlpha(RC.text, 0.85), { font: 'bold' });
@@ -892,4 +926,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_MAIN_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_MAIN_N, RAMP_MAIN_H, RAMP_ROW, sqText };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_MAIN_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_MAIN_N, RAMP_MAIN_H, RAMP_ROW, sqText, pxSqText };

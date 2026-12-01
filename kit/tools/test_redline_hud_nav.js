@@ -381,7 +381,9 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
 
     // they follow the tach's size and place, and their own settings move them from there
     settings.set('hudSize', 80); settings.set('hudX', 60); await sleep(100);
-    const nl2 = cr.layers[imgs[1]], t2 = cr.layers[imgs[0]];
+    // (another size: the tach's layer made again at it, drawn 1:1)
+    const nl2 = cr.layers[imgs[1]], t2 = cr.of('image').map((r) => cr.layers[r]).filter((l) => l.iw !== N.NW)[0];
+    ok(t2 && t2.iw === t2.w && t2.ih === t2.h, 'the tach at 80 %: its picture at that size (' + (t2 && [t2.iw, t2.w].join('/')) + ')');
     ok(nl2 && nl2.w === 200 && Math.abs(mid(nl2) - mid(t2) - 60) <= 1 && nl2.y === t2.y + t2.h + 4, 'the tach at 80 % and moved right: the directions follow, 60 px right of its centre (' + [nl2.x, nl2.y].join(',') + ')');
     const x0 = nl2.x, y0 = nl2.y;
     settings.set('hudNavY', 10); settings.set('hudNavX', -40); await sleep(100);

@@ -471,15 +471,18 @@ let fgBase = null;
 const litBars = [], LIT_KEEP = 4;
 /** The whole HUD image into cv (IW x IH): the cached static part, then what moves. */
 function drawHud(cv, f) {
-    const key = bgKey(f);
+    // a canvas of another size than IW x IH: the picture drawn at that size (the HUD shows it 1:1, 2026-11-30: scaled
+    // up by the cluster it drew faint seams, and nothing was on whole pixels)
+    const k = cv.w / IW, at = (c) => (k === 1 ? c : scaled(c, k, 0, 0));
+    const key = bgKey(f) + '|' + cv.w + 'x' + cv.h;
     if (bgCache.key !== key || !bgCache.cv) {
-        const b = new Canvas(IW, IH);
-        drawLayer(b, f, 'bg');
+        const b = new Canvas(cv.w, cv.h);
+        drawLayer(at(b), f, 'bg');
         bgCache.key = key; bgCache.cv = b;
     }
     if (cv.d && cv.d.length === bgCache.cv.d.length) cv.d.set(bgCache.cv.d); else { cv.clear(); cv.blit(bgCache.cv, 0, 0); }
-    fgBase = bgCache.cv;
-    try { drawLayer(cv, f, 'fg'); } finally { fgBase = null; }
+    fgBase = k === 1 ? bgCache.cv : null;
+    try { drawLayer(at(cv), f, 'fg'); } finally { fgBase = null; }
     // redline shake: f.shake = [dx, dy] moves the whole picture a few px (on the limiter)
     if (f.shake && (f.shake[0] || f.shake[1]) && cv.d) shift(cv, Math.round(f.shake[0]), Math.round(f.shake[1]));
 }
@@ -511,6 +514,8 @@ function shift(cv, dx, dy) {
 function scaled(r, k, ox, oy) {
     const X = (x) => ox + x * k, Y = (y) => oy + y * k, P = (pts) => pts.map((p) => [X(p[0]), Y(p[1])]);
     return {
+        // the canvas under it, and how to reach its pixels (hud-m's whole-pixel digits draw there)
+        raw: r, k: k, ox: ox, oy: oy,
         circle: (cx, cy, rad, c) => r.circle(X(cx), Y(cy), rad * k, c),
         arc: (cx, cy, r0, r1, a0, a1, c) => r.arc(X(cx), Y(cy), r0 * k, r1 * k, a0, a1, c),
         fillRect: (x, y, w, h, c) => r.fillRect(X(x), Y(y), w * k, h * k, c),

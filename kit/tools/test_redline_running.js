@@ -63,7 +63,7 @@ const log = { info() {}, warn() {}, error() {} };
         const imgs = cr.of('image').map((r) => cr.layers[r]);
         if (st !== 'ramp') ok(imgs.length === 1 && cr.of('effect').length === 0, st + ': the picture, no shader (' + imgs.length + ' images)');
         else {
-            const t = imgs.filter((l) => l.iw === 400)[0], b = imgs.filter((l) => l.iw === 254)[0], lists = imgs.filter((l) => l.iw === 136);
+            const t = imgs.filter((l) => l.iw === 400)[0], b = imgs.filter((l) => l.iw === 254)[0], lists = imgs.filter((l) => l.iw === 108 || l.iw === 106);
             ok(cr.of('effect').length === 0 && t && b && b.target === 'hud' && b.klass === 'overlay' && b.y + b.h <= t.y + 3 && b.y < t.y, 'ramp: the boost bar just above the tach (' + (b && [b.x, b.y, b.w, b.h].join(',')) + ')');
             ok(lists.length >= 1 && lists.every((l) => l.target === 'hud' && l.klass === 'overlay') && lists.some((l) => l.y > t.y + 90), 'ramp: the readout list under the gear (' + lists.map((l) => [l.x, l.y].join(',')).join(' ') + ')');
         }
@@ -145,7 +145,7 @@ const log = { info() {}, warn() {}, error() {} };
     ok(small.w === 280 && small.x === want.x && small.y === want.y, 'Comfort, its own place: the tach small in the corner (' + [small.x, small.y, small.w, small.h] + ')');
     drive = 'sport'; await sleep(250);
     const big = cr.layers[cr.of('image')[0]] || {};
-    ok(big.w === 400 && big.x !== small.x, 'back in Sport: Sport\'s own size and place (' + [big.x, big.y, big.w, big.h] + ')');
+    ok(big.w === 480 && big.x !== small.x, 'back in Sport: Sport\'s own size and place (' + [big.x, big.y, big.w, big.h] + ')');
     Hud.setComfortMode(settings, 'same'); await sleep(150);
     ok(cr.effects === 0, 'no shader made in the whole run (' + cr.effects + ')');
 

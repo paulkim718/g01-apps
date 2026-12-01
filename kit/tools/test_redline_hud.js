@@ -253,7 +253,7 @@ ok(Hud.calmFor('comfort', 'hide') === 'hide' && Hud.calmFor('eco', 'hide') === '
     // size and place are each setup's own (2026-11-10: a small HUD in a corner for Comfort)
     cf.set('hudSize', 70); cf.set('hudX', 120); cf.set('hudY', 40);
     const pc = Hud.placeOf(cf), ps = Hud.placeOf(sp);
-    ok(st.get('hudComfortSetup').hudSize === 70 && pc.w === 280 && pc.x > ps.x && pc.y > ps.y && ps.w === 400, 'profiles: Comfort\'s own size and place (' + JSON.stringify(pc) + '), Sport\'s kept (' + JSON.stringify(ps) + ')');
+    ok(st.get('hudComfortSetup').hudSize === 70 && pc.w === 280 && pc.x > ps.x && pc.y > ps.y && ps.w === 480, 'profiles: Comfort\'s own size and place (' + JSON.stringify(pc) + '), Sport\'s kept (' + JSON.stringify(ps) + ')');
     // the driving mode picks the profile; Sport+ and an unknown mode use Sport
     ok(Hud.optsFrom(st, 'comfort').style === 'dial' && Hud.optsFrom(st, 'eco').style === 'dial' && Hud.optsFrom(st, 'sport').style === 'arc' && Hud.profileOf(null) === 'sport', 'profiles: the mode picks one');
     // Same as Sport again: Comfort's setup is kept (back with Its own), Sport shows
@@ -388,12 +388,13 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const set = { get: (k) => defs[k] }, t = Hud.placeOf(set), L = Hud.rampListPlaceOf(t, 8000), C = Hud.coldListPlaceOf();
     const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
     ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,OIL,WATER,GEARBOX', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
-    ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000))) <= 1 && L.y > t.y + (M.RP.y0 + 18) && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
-    ok(C.x === 128 && C.y === 138 && C.w === M.RAMP_LIST_W - 30 + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list just inside the glass\'s left edge, at y 138, 30 px narrower (' + JSON.stringify(C) + ')');
+    ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000) * t.w / Draw.IW)) <= 1 && L.y > t.y + (M.RP.y0 + 18) * t.w / Draw.IW && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
+    ok(C.x === 128 && C.y === 108 && C.w === M.RAMP_COLD_W + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list just inside the glass\'s upper left corner (' + JSON.stringify(C) + ')');
+    ok(L.w === M.RAMP_MAIN_W + 2 * M.RAMP_LIST_PAD && L.h === M.RAMP_MAIN_H && t.w === Math.round(Draw.IW * 1.2), 'ramp: the tach at 120 %, the main list 1:1, two rows (' + JSON.stringify(t) + ')');
     // clear of the tach as drawn (its climb and the 0), its rows drawn in it
     const cc = new Canvas(C.w, C.h); cc.snapText = true;
     M.drawRampList(cc, [{ label: 'GEARBOX', value: '40°', tone: 'cold' }, { label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'WATER', value: '30°', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }], require(path.join(APP, 'hud-draw')).PALETTES.colour, o, M.RAMP_COLD_W);
-    let clash = 0; for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) { const sx = C.x + x - t.x, sy = C.y + y - t.y; if (cc.d[(y * C.w + x) * 4 + 3] > 40 && sx >= 0 && sy >= 0 && sx < Draw.IW && sy < Draw.IH && c.d[(sy * Draw.IW + sx) * 4 + 3] > 40) clash++; }
+    let clash = 0; for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++) { const sx = Math.floor((C.x + x - t.x) * Draw.IW / t.w), sy = Math.floor((C.y + y - t.y) * Draw.IW / t.w); if (cc.d[(y * C.w + x) * 4 + 3] > 40 && sx >= 0 && sy >= 0 && sx < Draw.IW && sy < Draw.IH && c.d[(sy * Draw.IW + sx) * 4 + 3] > 40) clash++; }
     ok(clash === 0, 'ramp: the cold-start list clear of the tach (' + clash + ' px over it)');
     const bb = Hud.boostBarPlaceOf(t);
     ok(C.x + C.w <= bb.x || C.y + C.h <= bb.y, 'ramp: the cold-start list clear of the boost bar');
@@ -402,8 +403,8 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     const T = require(path.join(APP, 'hud-tyres')), N = require(path.join(APP, 'hud-nav')), tc = new Canvas(N.NW, N.NH);
     T.drawWidget(tc, T.SAMPLE, T.widgetOf(set), 'colour');
     let ink = 999; for (let y = 0; y < N.NH; y++) for (let x = 0; x < N.NW; x++) if (tc.d[(y * N.NW + x) * 4 + 3] > 20) ink = Math.min(ink, x);
-    ok(Math.abs(ty.y - (t.y + M.RP.y0 + 18 - 27)) <= 1 && ty.x + ink >= L.x + L.w + 10, 'ramp: the tyre widget level with the gear, right of the main list (' + JSON.stringify(ty) + ', ink from ' + (ty.x + ink) + ')');
-    ok(nv.y === t.y + t.h + 25, 'ramp: the directions 25 px under the tach, as before');
+    ok(Math.abs(ty.y - (t.y + (M.RP.y0 + 18 - 27) * t.w / Draw.IW)) <= 1 && ty.x + ink >= L.x + L.w + 10, 'ramp: the tyre widget level with the gear, right of the main list (' + JSON.stringify(ty) + ', ink from ' + (ty.x + ink) + ')');
+    ok(nv.y + 73 >= 374 && nv.y + 73 <= 376 && nv.y >= L.y + L.h, 'ramp: the directions\' bottom level with BMW\'s speed (y 375), under the main list (' + JSON.stringify(nv) + ')');
     const fonts = require(path.join(ROOT, 'kit', 'runtime', 'fonts'));
     ok([13, 16, 19].every((sz) => fonts.get('bold', sz, 'OIL').size === sz), 'labels (13, 16) and list values (19): baked at their size, drawn 1:1');
     // the bold atlases carry a content key: the GPU renderer (shared by every app, kept running) reuses an atlas by
@@ -637,7 +638,8 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
         });
     }
     // placement and the windshield's window
-    const at = (o) => Hud.placeOf(settingsOf(o));
+    // (at 100 %: the default is 120 since 2.2.4)
+    const at = (o) => Hud.placeOf(settingsOf(Object.assign({ hudSize: 100 }, o)));
     ok(JSON.stringify(at({})) === JSON.stringify({ x: 200, y: 140, w: 400, h: 130 }) && Object.keys(Hud.outsideGlass(at({}))).length === 0, 'place: default fully on the glass');
     ok(Hud.outsideGlass(at({ hudSize: 140, hudX: 40 })).right === 40 && Hud.outsideGlass(at({ hudY: -60 })).top === 20, 'place: off the glass, per side (the G01\'s glass: seen from y 100)');
     // 2.0.27: smaller, further right and further down (a small tach in the glass's bottom right corner)

@@ -304,13 +304,13 @@ ok(lit(draw(C.SAMPLES.left, 'amber'), 0, N.NW).white === 0 && lit(draw(C.SAMPLES
     });
 }
 
-// ---- Ramp: the directions 25 px under the tach, their right edge on the scale's 8 ----
+// ---- Ramp: the directions' bottom level with BMW's speed (y 375), their right edge on the scale's 8 ----
 {
     const HD = require(path.join(TH.ROOT, 'apps', 'redline', 'hud-draw'));
     const st = (o) => ({ get: (k) => o[k] });
     [{ hudStyle: 'ramp' }, { hudStyle: 'ramp', hudX: 60, hudY: -20 }].forEach((set) => {
         const t = Hud.placeOf(st(set)), nr = Hud.navPlaceOf(st(set), 8000), o = Hud.optsFrom(st(set));
-        ok(nr.y === t.y + t.h + 25, 'ramp ' + JSON.stringify(set) + ': 25 px under the tach (' + (nr.y - t.y - t.h) + ')');
+        ok(nr.y === 302, 'ramp ' + JSON.stringify(set) + ': the bottom level with BMW\'s speed wherever the tach is (' + nr.y + ')');
         const f = Hud.demoFrame(900, o, {}, 0, 900); f.chip = null; f.boostBar = null;
         const c = new Canvas(HD.IW, HD.IH); c.snapText = true; HD.drawLayer(c, f, 'bg');
         let r8 = -1; for (let y = 34; y < 50; y++) for (let x = 340; x < HD.IW; x++) if (c.d[(y * HD.IW + x) * 4 + 3] > 40) r8 = Math.max(r8, x);

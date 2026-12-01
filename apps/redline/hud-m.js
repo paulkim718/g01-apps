@@ -638,9 +638,12 @@ function rampMid(max) {
  * tach picture's coordinates, centred under the gear (it runs past the picture's bottom, hence its own layer).
  */
 const RAMP_ROW = 21, RAMP_LIST_N = 4, RAMP_LIST_PAD = 2;
-// the cold-start list (the glass's upper left): 30 px narrower than the main one
-const RAMP_COLD_W = RAMP_LIST_W - 30;
-const RAMP_LIST_H = RAMP_LIST_PAD + 16 + (RAMP_LIST_N - 1) * RAMP_ROW + 6;
+// the main list under the gear: label and value close together (2026-11-30); the cold-start list (the glass's upper left)
+const RAMP_MAIN_W = 104, RAMP_COLD_W = 102;
+const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
+const RAMP_LIST_H = rampListH(RAMP_LIST_N);
+// the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)
+const RAMP_MAIN_N = 2, RAMP_MAIN_H = rampListH(RAMP_MAIN_N);
 function rampListRect(max) {
     const w = RAMP_LIST_W + 2 * RAMP_LIST_PAD, foot = RP.y0 + 18;
     return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };
@@ -888,4 +891,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_ROW };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_MAIN_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_MAIN_N, RAMP_MAIN_H, RAMP_ROW };

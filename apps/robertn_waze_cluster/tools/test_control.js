@@ -161,7 +161,7 @@ test('the map follows the stream; the app sends the render nothing for it', asyn
     assert.strictEqual(c.stop, undefined);
     /* The DLT capture window is the Capture button's alone. */
     assert(!patch.received.some((m) => m.cmd === 'capture-start'), 'the stream does not arm capture');
-    assert.strictEqual(SIZE, '1088x652');
+    assert.strictEqual(SIZE, '872x652');
     c.close();
 });
 
@@ -610,7 +610,7 @@ test('extra status fields are ignored; an unrecognised state is not shown as pat
     await until('update capture', () => c.statusText() === 'Status: Update needed');
     patch._broadcast({ ev: 'status', state: 'patched', panel: 'high', mode: 'avb', res: '720x320' });
     await until('update resolution', () => c.statusText() === 'Status: Update needed');
-    patch._broadcast({ ev: 'status', state: 'patched', panel: 'high', mode: 'avb', res: '1088x652' });
+    patch._broadcast({ ev: 'status', state: 'patched', panel: 'high', mode: 'avb', res: '872x652' });
     await until('patched avb', () => c.statusText() === 'Status: Patched' && c.mapText() === 'Cluster map: Waiting for the phone');
     c.close();
 });
@@ -619,10 +619,10 @@ test('an older full-frame safe area prompts CarPlay\'s Patch button, which write
     const c = control();
     c.open();
     await until('connected', () => c.connectedPatch() && c.connectedRender());
-    /* 1088x652 with the whole frame as the safe area: the guidance banner
+    /* 872x652 with the whole frame as the safe area: the guidance banner
      * lands under the gauges, so CarPlay's Patch button is prompted. */
-    patch.res = '1088x652';
-    patch.safe = '1088x652+0+0';
+    patch.res = '872x652';
+    patch.safe = '872x652+0+0';
     patch.announce('patched', 'high', null);
     await until('update safe area', () => c.statusText() === 'Status: Update needed');
     c.enableMap();
@@ -630,9 +630,9 @@ test('an older full-frame safe area prompts CarPlay\'s Patch button, which write
     assert.strictEqual(patch.safe, SAFE);
     await until('current', () => c.statusText() === 'Status: Patched' && c.mapText() === 'Cluster map: Waiting for the phone');
     /* A daemon that omits safe (before the safe area) is taken as current. */
-    patch._broadcast({ ev: 'status', state: 'patched', panel: 'high', mode: 'avb', res: '1088x652' });
+    patch._broadcast({ ev: 'status', state: 'patched', panel: 'high', mode: 'avb', res: '872x652' });
     await until('older daemon', () => c.statusText() === 'Status: Patched' && c.mapText() === 'Cluster map: Waiting for the phone' && c.patchStatus.safe === undefined);
-    assert.strictEqual(SAFE, '504x600+286+30');
+    assert.strictEqual(SAFE, '504x600+178+30');
     /* The safe area 0.10.6 wrote: its Patch button is prompted, and writes SAFE. */
     patch.safe = '476x306+306+72';
     patch.announce('patched', 'high', null);

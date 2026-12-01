@@ -326,6 +326,10 @@ uniform float u_holeR;
 // g01-apps: the hole's top edge as a curve, y = top + rise * ((x - cx) / half)^2 in layer px (u_holeTop cx, half,
 // top, rise; half 0 = the straight top), for a map window that follows the cluster's hood. Kept small for mediump.
 uniform vec4 u_holeTop;
+// g01-apps: a ring frame: paint only inside u_holeOuter (x, y, w, h layer px, radius u_outerR; w 0 = the whole
+// layer), so the frame is just a border round the hole and everything beyond it shows through.
+uniform vec4 u_holeOuter;
+uniform float u_outerR;
 uniform float u_n;
 uniform vec4 u_box[12];
 uniform vec4 u_boxStyle[12];
@@ -346,6 +350,12 @@ vec4 over(vec4 top, vec4 under) {           // straight-alpha "top over under"
     return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / a, a);
 }
 
+// smooth maximum: the intersection of two edges, its corner rounded by about k px
+float smax(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
 void main() {
     vec2 p = v_uv * u_size;
     vec4 c = u_bg;
@@ -353,10 +363,12 @@ void main() {
         float d = sdBox(p, u_hole, u_holeR);
         if (u_holeTop.y > 0.0) {
             float u = (p.x - u_holeTop.x) / u_holeTop.y;
-            d = max(d, u_holeTop.z + u_holeTop.w * u * u - p.y);   // above the curve: outside the hole
+            // above the curve: outside the hole; the top corners round into the sides (radius u_holeR)
+            d = smax(d, u_holeTop.z + u_holeTop.w * u * u - p.y, max(u_holeR, 1.0));
         }
         c.a *= clamp(d + 0.5, 0.0, 1.0);
     }
+    if (u_holeOuter.z > 0.0) c.a *= clamp(0.5 - sdBox(p, u_holeOuter, u_outerR), 0.0, 1.0);
     for (int i = 0; i < 12; i++) {
         if (float(i) >= u_n) break;
         vec4 b = u_box[i];

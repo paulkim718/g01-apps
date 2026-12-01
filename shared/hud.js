@@ -61,7 +61,9 @@
  *             "holeWhen" is on (true: always; the cluster's map window), shrunk by "holeInset" px on every side (6) with
  *             "holeRadius" px corners (28), so BMW's own cluster doesn't peek out at the window's corners.
  *             boxes also take "holeTop" { cx, half, y, rise } (g01-apps): the hole's top edge curved, y = y + rise *
- *             ((x - cx) / half)^2 in target px, e.g. to follow the cluster's hood (shared/visible.js HOOD).
+ *             ((x - cx) / half)^2 in target px, e.g. to follow the cluster's hood (shared/visible.js HOOD), its top
+ *             corners rounded into the sides; and "holeRing": true, the frame painted only as a border round the
+ *             hole (its "hole" rect less the "holeInset" window), everything else see-through.
  *             Opaque fill hides BMW's gauges under it.
  *   box       effect layer; a framed box: "fill" and "line" roles, "border" px, "radius" px, and a
  *             header strip "head" px tall in role "headColor" (its label is a text widget on top)
@@ -1610,6 +1612,9 @@ class HudApp {
             c.uniform(ref, 'u_hole', this._hole(w));
             c.uniform(ref, 'u_holeR', [this._holeRadius(w)]);
             c.uniform(ref, 'u_holeTop', this._holeTop(w));
+            const ring = this._holeRing(w);
+            c.uniform(ref, 'u_holeOuter', ring[0]);
+            c.uniform(ref, 'u_outerR', [ring[1]]);
             c.uniform(ref, 'u_n', [list.length]);
             c.uniform(ref, 'u_box', rects, { type: 'vec4' });
             c.uniform(ref, 'u_boxStyle', styles, { type: 'vec4' });
@@ -1658,6 +1663,15 @@ class HudApp {
     }
 
     _holeRadius(w) { return isNum(w.holeRadius) ? w.holeRadius : 28; }
+
+    /** g01-apps: "holeRing": true paints a boxes widget only as a border round its hole (the hole's own rect, before
+     *  "holeInset", square corners so it covers a map drawn to that rect), the rest see-through; [[0, 0, 0, 0], 0]
+     *  (the whole widget) without. */
+    _holeRing(w) {
+        if (w.holeRing !== true || !w.hole) return [[0, 0, 0, 0], 0];
+        const h = w.hole;
+        return [[h[0] - w.x, h[1] - w.y, h[2], h[3]], 0];
+    }
 
     /** g01-apps: a boxes widget's curved hole top, "holeTop" { cx, half, y, rise } in target px (y = y + rise *
      *  ((x - cx) / half)^2), in layer px for u_holeTop; [0, 0, 0, 0] (a straight top) without one. */

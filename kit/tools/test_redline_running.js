@@ -63,7 +63,7 @@ const log = { info() {}, warn() {}, error() {} };
         const imgs = cr.of('image').map((r) => cr.layers[r]);
         if (st !== 'ramp') ok(imgs.length === 1 && cr.of('effect').length === 0, st + ': the picture, no shader (' + imgs.length + ' images)');
         else {
-            const t = imgs.filter((l) => l.iw === 400)[0], b = imgs.filter((l) => l.iw === 254)[0], lists = imgs.filter((l) => l.iw === 108 || l.iw === 106);
+            const t = imgs.filter((l) => l.iw === 400)[0], b = imgs.filter((l) => l.iw === 254)[0], lists = imgs.filter((l) => l.iw === 80 || l.iw === 106);
             ok(cr.of('effect').length === 0 && t && b && b.target === 'hud' && b.klass === 'overlay' && b.y + b.h <= t.y + 3 && b.y < t.y, 'ramp: the boost bar just above the tach (' + (b && [b.x, b.y, b.w, b.h].join(',')) + ')');
             ok(lists.length >= 1 && lists.every((l) => l.target === 'hud' && l.klass === 'overlay') && lists.some((l) => l.y > t.y + 90), 'ramp: the readout list under the gear (' + lists.map((l) => [l.x, l.y].join(',')).join(' ') + ')');
         }

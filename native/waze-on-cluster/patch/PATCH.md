@@ -447,6 +447,12 @@ sites is on that build's `stock` list.
 
 ## Edit 6 — ShowUI URL
 
+**g01-apps:** the URL written is `maps:/car/instrumentcluster/map`, the map
+alone, padded with NULs to the 64 bytes of the URL with ETA, so Apple Maps
+draws no turn card on the cluster (CAR-ONLY). The URL with ETA, as earlier
+releases wrote it, reads as `PATCHED WITH ETA` and is replaced. The rest of
+this section describes the URL with ETA.
+
 When CarPlay starts the cluster stream, `requestStream` (Edit 3) sends the
 phone `ShowUI(url, uuid)` with the cluster display's URL,
 `maps:/car/instrumentcluster`. Edit 6 sends

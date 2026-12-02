@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.14.34 (g01-apps): ShowUI asks the phone for `maps:/car/instrumentcluster/map`, the map alone, so Apple Maps draws no turn card on the cluster map (CAR-ONLY); the URL with the card that earlier releases wrote reads as `PATCHED WITH ETA` and Patch replaces it. CarPlay told 138x61 mm again (188x83 mm drew blurry); 188x83 still reads as ours.
+
 0.14.33 (g01-apps): CarPlay told 1088x480 at 188x83 mm (5.79 px/mm), so its turn card is drawn about 0.74x as tall, the size the squeezed 872x652 picture showed it, and the safe area 504x440 at 286,0, the card at the slot's top edge; 138x61 mm still reads as ours.
 
 0.14.32 (g01-apps): GT3 dropped, the map back in the map slot: `tex_size` 1088x480, `map_rect` empty; CarPlay told 1088x480 at 138x61 mm with the safe area 504x430 at 286,10 (g01-cluster's, the turn card high); 111x83 mm still reads as ours.

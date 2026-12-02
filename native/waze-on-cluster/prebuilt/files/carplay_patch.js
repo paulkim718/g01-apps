@@ -146,27 +146,30 @@ var SHIPPED = {
  * it from a build's stock geometry. */
 /* Every geometry this tool writes has this physical size, which tells it
  * from a build's stock geometry. */
-/* g01-apps: back to the map slot (GT3 dropped): 1088x480 at 138x61 mm, the
- * slot pixel for pixel (VERIFIED on the G01 with a grid: centred at 416,120,
- * not scaled). */
-var RES_DEFAULT = { w: 1088, h: 480, mmw: 138, mmh: 61 };
+/* g01-apps: the map slot (GT3 dropped), 1088x480, the slot pixel for pixel
+ * (VERIFIED on the G01 with a grid: centred at 416,120, not scaled), told
+ * 188x83 mm (5.79 px/mm, the slot's shape): about 1.36x the glass, so the
+ * phone draws its turn card about 0.74x as tall, as the 872x652 picture
+ * squeezed into the slot showed it (photo IMG_4432), without the squeeze.
+ * The map is drawn smaller with it. CAR-ONLY: the phone sizing its UI by it. */
+var RES_DEFAULT = { w: 1088, h: 480, mmw: 188, mmh: 83 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
  * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
  * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
  * 138x61 mm, are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [111, 83], [138, 83], [138, 84]];
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 61], [111, 83], [138, 83], [138, 84]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
  * safe area 0.10.6 wrote (476x306 at 306,72) reads as patched, and the patch
  * rewrites it. */
-/* g01-apps: the map slot's safe area of g01-cluster: upstream's width (504
- * at 286) and bottom (440), its top raised from 72 to 10, so CarPlay's turn
- * card, which the phone puts at the safe area's top, shows high on the
- * cluster. On the G01 the slot shows about x 100-870 between the speedo's
- * face and the media widget (VERIFIED with a grid), so 286-790 is in view. */
-var SAFE_DEFAULT = { x: 286, y: 10, w: 504, h: 430 };
+/* g01-apps: upstream's width (504 at 286) and bottom (440), its top at the
+ * slot's top edge (y 0, the whole slot's height in view on the G01, VERIFIED
+ * with a grid), so CarPlay's turn card, which the phone puts at the safe
+ * area's top, is as high as it can go. The slot shows about x 100-870
+ * between the speedo's face and the media widget, so 286-790 is in view. */
+var SAFE_DEFAULT = { x: 286, y: 0, w: 504, h: 440 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

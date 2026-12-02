@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.14.36 (g01-apps): 32 px more for the turn card, as a big card's bottom showed: CarPlay told 1088x688 at 138x87 mm with the safe area 504x672 at 286,0, and `src_crop = 1088x688:0,208,1088,480`; 138x83 mm still reads as ours.
+
 0.14.35 (g01-apps): the turn card cropped off, the arrival-time bar kept: ShowUI asks for the URL with ETA again (carplay_locate.js `SHOWUI_WITH_CARD = true`; false gives 0.14.34's map alone), CarPlay told 1088x656 at 138x83 mm (7.88 px/mm) with the safe area 504x640 at 286,0, and `src_crop = 1088x656:0,176,1088,480` shows the bottom 1088x480 in the map slot, the card in the top 176 px cut off (CAR-ONLY: the card fitting there). The map-alone URL reads as `PATCHED OTHER`; 138x61 mm still reads as ours.
 
 0.14.34 (g01-apps): ShowUI asks the phone for `maps:/car/instrumentcluster/map`, the map alone, so Apple Maps draws no turn card on the cluster map (CAR-ONLY); the URL with the card that earlier releases wrote reads as `PATCHED WITH ETA` and Patch replaces it. CarPlay told 138x61 mm again (188x83 mm drew blurry); 188x83 still reads as ours.

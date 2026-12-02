@@ -147,29 +147,30 @@ var SHIPPED = {
 /* Every geometry this tool writes has this physical size, which tells it
  * from a build's stock geometry. */
 /* g01-apps: the map slot (GT3 dropped, VERIFIED on the G01 with a grid:
- * 1088x480 centred at 416,120, not scaled) under 176 px for the turn card:
- * 1088x656 at 138x83 mm (7.88 px/mm, the density of 1088x480 at 138x61 mm;
+ * 1088x480 centred at 416,120, not scaled) under 208 px for the turn card:
+ * 1088x688 at 138x87 mm (7.9 px/mm, the density of 1088x480 at 138x61 mm;
  * 188x83 mm, 0.14.33, drew blurry). waze-on-cluster.conf src_crop shows the
- * bottom 1088x480 pixel for pixel, the card cut off. CAR-ONLY: the card
- * fitting in the top 176 px. Without the crop: 1088x480 at 138x61 mm. */
-var RES_DEFAULT = { w: 1088, h: 656, mmw: 138, mmh: 83 };
+ * bottom 1088x480 pixel for pixel, the card cut off. 176 px (0.14.35) let a
+ * big card's bottom show on the car; 688 is a multiple of 16. Without the
+ * crop: 1088x480 at 138x61 mm. */
+var RES_DEFAULT = { w: 1088, h: 688, mmw: 138, mmh: 87 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
  * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
  * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
  * 138x61 mm, are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 61], [188, 83], [111, 83], [138, 84]];
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
  * safe area 0.10.6 wrote (476x306 at 306,72) reads as patched, and the patch
  * rewrites it. */
 /* g01-apps: upstream's width (504 at 286); from the picture's top, where the
- * phone puts the turn card (cropped off with the top 176 px), to 640, 16 px
+ * phone puts the turn card (cropped off with the top 208 px), to 672, 16 px
  * above the bottom of what the slot shows (y 464 of 480, VERIFIED with a
  * grid), where the arrival-time bar goes. The slot shows about x 100-870
  * between the speedo's face and the media widget, so 286-790 is in view. */
-var SAFE_DEFAULT = { x: 286, y: 0, w: 504, h: 640 };
+var SAFE_DEFAULT = { x: 286, y: 0, w: 504, h: 672 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

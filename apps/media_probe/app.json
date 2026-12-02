@@ -1,0 +1,52 @@
+{
+  "id": "media_probe",
+  "title": "Media Probe",
+  "description": "TEMPORARY diagnostic (g01-apps): shows what BMW's media services say about the track playing (CarPlay, Bluetooth, USB), to find the title, artist and album art for a now-playing box on the cluster. Read-only: it only subscribes and reads. Remove the folder apps/media_probe when done.",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "OAS2",
+  "iconGlyph": "MED",
+  "signals": {
+    "de.bmw.infotainment.a4a.carplay.CarPlayManager": "*",
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": "*",
+    "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": "*",
+    "de.bmw.infotainment.entertainment.dynamicmediaplayer.DynamicMediaPlayer": "*"
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Media Probe",
+      "buttons": [
+        [
+          "BTN_PAGE",
+          "Next page"
+        ],
+        [
+          "BTN_SAVE",
+          "Save report"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "key": "rows",
+      "label": "Values per page",
+      "type": "number",
+      "default": 14,
+      "steps": [
+        10,
+        14,
+        18
+      ]
+    }
+  ],
+  "config": {
+    "_comment": "MEDIA PROBE (temporary). Pages: Track (the best guess at title, artist, album, cover file and whether the cover can be read), Services (each interface instance: available, fields), Values (every value seen, most changes first), Catalog (interfaces in the unit's catalog naming a title, artist or album). Save report writes all of it to the app's data folder (media_probe_report.txt) and the log."
+  }
+}

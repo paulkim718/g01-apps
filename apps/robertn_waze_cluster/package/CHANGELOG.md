@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.26 (g01-apps): Patch writes 1088x480 at 138x61 mm with the safe area 504x430 at 286,10, for the map slot (GT3 dropped); the 872x652 patch is prompted to patch again.
+
 0.6.25 (g01-apps): Patch writes 872x652 at 111x83 mm with the safe area at 178,30; earlier patches are prompted to patch again.
 
 

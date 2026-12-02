@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.25 (g01-apps): the Slot Probe is gone (every SLOT PROBE part of 0.8.23 and 0.8.24 removed, `targets = map,panel,hud` again). Its targets shared guide_scene_id 0x010004f1 and one had slot 0x103, so the guide hold stayed off and BMW's turn box showed; it works again.
+
 0.8.24 (g01-apps), SLOT PROBE, temporary: the probe targets are now probe101, probe102 (BMW's, taken over while up), probe103, probe104 (1088x240) and the pop-up slots probe201, probe202 (1088x480), all scene 0x010004f1; badge105 and badge103 are gone (0x105 is locked on the G01).
 
 0.8.23 (g01-apps), SLOT PROBE, temporary: the status (op status, status.txt) lists every row of the KOMBI's last slot table by name, and two targets, badge105 and badge103, are the top-centre badge / turn-box slot (0x105 or 0x103, scene 0x010004f1, 1088x240), for the Slot Probe app. Every part is marked SLOT PROBE for removal.

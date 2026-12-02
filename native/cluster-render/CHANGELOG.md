@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.26 (g01-apps), SLOT PROBE, temporary: the slot table in the status again, and a target p<slot> for each slot the G01 reports (25, 1920x720, scene 0x010004f8, the panel's, as the app never shows both; BMW's 0x101, 0x102, 0x200 and 0x250 taken over while up), for the Slot Probe app. None in 0x103 or 0x105 and none with 0x010004f1, so the guide hold stays on.
+
 0.8.25 (g01-apps): the Slot Probe is gone (every SLOT PROBE part of 0.8.23 and 0.8.24 removed, `targets = map,panel,hud` again). Its targets shared guide_scene_id 0x010004f1 and one had slot 0x103, so the guide hold stayed off and BMW's turn box showed; it works again.
 
 0.8.24 (g01-apps), SLOT PROBE, temporary: the probe targets are now probe101, probe102 (BMW's, taken over while up), probe103, probe104 (1088x240) and the pop-up slots probe201, probe202 (1088x480), all scene 0x010004f1; badge105 and badge103 are gone (0x105 is locked on the G01).

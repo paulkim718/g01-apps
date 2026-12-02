@@ -1,0 +1,35 @@
+{
+  "id": "slot_probe",
+  "title": "Slot Probe",
+  "description": "TEMPORARY diagnostic (g01-apps): lists every instrument-cluster slot the KOMBI reports, on the centre screen and over the left gauge, and draws a full-screen labelled grid in one cluster slot at a time, stepping through every slot the cluster reports. Parked only. Remove with the SLOT PROBE blocks in native/cluster-render.",
+  "version": "0.1.3",
+  "vendor": "custom",
+  "loggingId": "OAS1",
+  "iconGlyph": "SLT",
+  "shared": [
+    "cluster_render_client.js"
+  ],
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": { "statusCarSpeed2": "rs" }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Slot Probe",
+      "buttons": [
+        ["BTN_TABLE", "Table on cluster"],
+        ["BTN_NEXT", "Next grid"],
+        ["BTN_GRIDOFF", "Grid off"],
+        ["BTN_SETTINGS", "Settings"]
+      ]
+    }
+  ],
+  "settings": [
+    { "key": "every", "label": "Read the slot table every", "type": "number", "unit": "s", "default": 1, "steps": [1, 2, 5] }
+  ],
+  "config": {
+    "socketPath": "/dev/shm/cluster-render/render.sock",
+    "_comment": "SLOT PROBE (temporary). The table goes on cluster-render's panel target (the whole cluster, over the gauges) at x 30-670, y 60-640, over the speedometer; Next grid steps a full-screen grid through every reported slot: the map, panel and hud targets and cluster-render.conf p101..p373 (not 0x103/0x105, the turn box's). Both only while the car is parked."
+  }
+}

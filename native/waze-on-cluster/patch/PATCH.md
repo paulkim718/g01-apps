@@ -447,11 +447,12 @@ sites is on that build's `stock` list.
 
 ## Edit 6 — ShowUI URL
 
-**g01-apps:** the URL written is `maps:/car/instrumentcluster/map`, the map
-alone, padded with NULs to the 64 bytes of the URL with ETA, so Apple Maps
-draws no turn card on the cluster (CAR-ONLY). The URL with ETA, as earlier
-releases wrote it, reads as `PATCHED WITH ETA` and is replaced. The rest of
-this section describes the URL with ETA.
+**g01-apps:** `carplay_locate.js` `SHOWUI_WITH_CARD` picks the URL: `true`
+(0.14.35), the URL with ETA below, its turn card cropped off the top of a
+taller picture (waze-on-cluster.conf `src_crop`); `false` (0.14.34),
+`maps:/car/instrumentcluster/map`, the map alone with no card and no arrival
+time, padded with NULs to the same 64 bytes. The other URL reads as `PATCHED
+OTHER` and Patch replaces it.
 
 When CarPlay starts the cluster stream, `requestStream` (Edit 3) sends the
 phone `ShowUI(url, uuid)` with the cluster display's URL,

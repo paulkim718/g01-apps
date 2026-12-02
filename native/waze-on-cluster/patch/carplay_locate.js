@@ -745,19 +745,21 @@ function locateMapUrl(im, res, sp, r, rela, inits) {
  * `call getter ; mov rdi,rN ; mov rsi,[rax]` (either order of the two movs)
  * becomes `mov rdi,rN ; lea rsi,[rip+URL] ; nop`, the same 11 bytes. */
 var ALT_URL = 'maps:/car/instrumentcluster';
-/* g01-apps: ShowUI asks for the cluster map alone (the URL Edit 5 gives the
- * display at start), so Apple Maps draws no turn card on it: the card was
- * the cluster UI's, which ALT_URL asks for. SHOWUI_ETA_URL, the URL with the
- * card and arrival time that releases up to 0.14.33 wrote, reads as ours
- * ('eta') and is replaced. Both forms are SHOWUI_LEN bytes, the shorter
- * padded with NULs, so the edit region is the same. CAR-ONLY: the phone
- * leaving the card off for this URL once a route starts. */
-var SHOWUI_URL = ALT_URL + '/map';
-var SHOWUI_ETA_URL = ALT_URL + '?showETA=yes';
+/* g01-apps: the switch between the two ShowUI URLs. true: the URL with the
+ * turn card and the arrival-time bar (upstream's), the card cropped off the
+ * top of a taller picture (carplay_patch.js RES_DEFAULT, waze-on-cluster.conf
+ * src_crop); false: the map alone, no card and no arrival time (0.14.34).
+ * The other one reads as ours ('other') and Patch replaces it. Both forms are
+ * SHOWUI_LEN bytes, the shorter padded with NULs, so the edit region is the
+ * same. */
+var SHOWUI_WITH_CARD = true;
+var SHOWUI_CARD_URL = ALT_URL + '?showETA=yes', SHOWUI_MAP_URL = ALT_URL + '/map';
+var SHOWUI_URL = SHOWUI_WITH_CARD ? SHOWUI_CARD_URL : SHOWUI_MAP_URL;
+var SHOWUI_OTHER_URL = SHOWUI_WITH_CARD ? SHOWUI_MAP_URL : SHOWUI_CARD_URL;
 var SHOWUI_TEXT = 'mCinemoCarPlay->ShowUI(';
-var SHOWUI_LEN = SHOWUI_TEXT.length + 1 + SHOWUI_ETA_URL.length + 1, SHOWUI_AT = SHOWUI_TEXT.length + 1, SHOWUI_CALL = 11;
+var SHOWUI_LEN = SHOWUI_TEXT.length + 1 + SHOWUI_CARD_URL.length + 1, SHOWUI_AT = SHOWUI_TEXT.length + 1, SHOWUI_CALL = 11;
 function showUiForm(url) { var b = Buffer.alloc(SHOWUI_LEN); b.write(SHOWUI_TEXT + '\0' + url + '\0', 'latin1'); return b; }
-var SHOWUI_FORM = showUiForm(SHOWUI_URL), SHOWUI_ETA_FORM = showUiForm(SHOWUI_ETA_URL);
+var SHOWUI_FORM = showUiForm(SHOWUI_URL), SHOWUI_OTHER_FORM = showUiForm(SHOWUI_OTHER_URL);
 /* The check's log text as built: the expression the call was written as. */
 var SHOWUI_EXPR = /^mCinemoCarPlay->ShowUI\( ::(?:\w+::)*CarPlayConstantsRepository::alternateDisplayUrl\(\)\.c_str\(\), /;
 var MOV_RSI_RAX = [0x48, 0x8b, 0x30], LEA_RSI = Buffer.from([0x48, 0x8d, 0x35]);
@@ -883,7 +885,7 @@ function locateShowUi(im, str, refs, inits, rela) {
     if (str.showUi.err) return { ok: false, reason: 'ShowUI URL: ' + str.showUi.err.replace(/^self-start: ShowUI string/, 'ShowUI log text') };
     var buf = im.buf, s = str.showUi.off;
     var strIs = buf.slice(s, s + SHOWUI_LEN).equals(SHOWUI_FORM) ? 'patched'
-        : buf.slice(s, s + SHOWUI_LEN).equals(SHOWUI_ETA_FORM) ? 'eta'
+        : buf.slice(s, s + SHOWUI_LEN).equals(SHOWUI_OTHER_FORM) ? 'other'
         : buf[s + SHOWUI_AT - 1] === 0 || buf[s + SHOWUI_LEN - 1] === 0 ? 'mixed'
         : SHOWUI_EXPR.test(stringAt(buf, s)) ? 'stock' : null;
     if (!strIs) return { ok: false, reason: 'ShowUI URL: ShowUI not called with the alternate display URL' };
@@ -1100,7 +1102,7 @@ function partsDiffering(p, buf) {
 function sha256(b) { return require('crypto').createHash('sha256').update(b).digest('hex'); }
 
 module.exports = {
-    locate: locate, buildId: elfBuildId, SINK_STOCK: SINK_STOCK, MAP_URL: MAP_URL, MAP_URL_FORMS: FORMS, SHOWUI_URL: SHOWUI_URL, SHOWUI_ETA_URL: SHOWUI_ETA_URL, ALT_URL: ALT_URL,
+    locate: locate, buildId: elfBuildId, SINK_STOCK: SINK_STOCK, MAP_URL: MAP_URL, MAP_URL_FORMS: FORMS, SHOWUI_URL: SHOWUI_URL, SHOWUI_OTHER_URL: SHOWUI_OTHER_URL, SHOWUI_WITH_CARD: SHOWUI_WITH_CARD, ALT_URL: ALT_URL,
     stockOriginal: stockOriginal, partsDiffering: partsDiffering,
     /* both patchers' words for a file another build than its backup by its
      * build-id: a car software update replaced it */

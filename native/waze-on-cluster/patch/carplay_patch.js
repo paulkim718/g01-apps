@@ -105,7 +105,7 @@ function latin1(s) { return Buffer.from(s, 'latin1').toString('hex'); }
 
 var MAP_URL = locator.MAP_URL;
 var ETA_URL = locator.MAP_URL_FORMS.filter(function (f) { return f.name === 'eta'; })[0].url;
-var SHOWUI_URL = locator.SHOWUI_URL, SHOWUI_ETA_URL = locator.SHOWUI_ETA_URL;
+var SHOWUI_URL = locator.SHOWUI_URL, SHOWUI_OTHER_URL = locator.SHOWUI_OTHER_URL;
 
 /* The shipped bytes of builds an earlier release of this tool patched in
  * the file, by GNU build-id, kept only to put such a patch back when its
@@ -146,27 +146,30 @@ var SHIPPED = {
  * it from a build's stock geometry. */
 /* Every geometry this tool writes has this physical size, which tells it
  * from a build's stock geometry. */
-/* g01-apps: the map slot (GT3 dropped), 1088x480 at 138x61 mm, the slot
- * pixel for pixel (VERIFIED on the G01 with a grid: centred at 416,120, not
- * scaled). 188x83 mm (0.14.33) drew the map smaller and blurry on the car. */
-var RES_DEFAULT = { w: 1088, h: 480, mmw: 138, mmh: 61 };
+/* g01-apps: the map slot (GT3 dropped, VERIFIED on the G01 with a grid:
+ * 1088x480 centred at 416,120, not scaled) under 176 px for the turn card:
+ * 1088x656 at 138x83 mm (7.88 px/mm, the density of 1088x480 at 138x61 mm;
+ * 188x83 mm, 0.14.33, drew blurry). waze-on-cluster.conf src_crop shows the
+ * bottom 1088x480 pixel for pixel, the card cut off. CAR-ONLY: the card
+ * fitting in the top 176 px. Without the crop: 1088x480 at 138x61 mm. */
+var RES_DEFAULT = { w: 1088, h: 656, mmw: 138, mmh: 83 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
  * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
  * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
  * 138x61 mm, are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [188, 83], [111, 83], [138, 83], [138, 84]];
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 61], [188, 83], [111, 83], [138, 84]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
  * safe area 0.10.6 wrote (476x306 at 306,72) reads as patched, and the patch
  * rewrites it. */
-/* g01-apps: upstream's width (504 at 286) and bottom (440), its top at the
- * slot's top edge (y 0, the whole slot's height in view on the G01, VERIFIED
- * with a grid), so CarPlay's turn card, which the phone puts at the safe
- * area's top, is as high as it can go. The slot shows about x 100-870
+/* g01-apps: upstream's width (504 at 286); from the picture's top, where the
+ * phone puts the turn card (cropped off with the top 176 px), to 640, 16 px
+ * above the bottom of what the slot shows (y 464 of 480, VERIFIED with a
+ * grid), where the arrival-time bar goes. The slot shows about x 100-870
  * between the speedo's face and the media widget, so 286-790 is in view. */
-var SAFE_DEFAULT = { x: 286, y: 0, w: 504, h: 440 };
+var SAFE_DEFAULT = { x: 286, y: 0, w: 504, h: 640 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 
@@ -201,7 +204,7 @@ function vetted(rec) {
 function ranEdits(rec, c) {
     if (rec.patched === true) return { mapurl: !!c.mapurl && c.mapurl.state === 'patched', showui: !!c.showui && c.showui.state === 'patched',
         res: !!c.res && c.res.state === 'patched' && resKey(c.res.res) };
-    return { mapurl: rec.mapurl === MAP_URL, showui: rec.showui === SHOWUI_URL || rec.showui === SHOWUI_ETA_URL, res: typeof rec.res === 'string' && rec.res };
+    return { mapurl: rec.mapurl === MAP_URL, showui: rec.showui === SHOWUI_URL || rec.showui === SHOWUI_OTHER_URL, res: typeof rec.res === 'string' && rec.res };
 }
 
 /* The record a revert of the target (classified as `c`) writes: a patch
@@ -252,14 +255,14 @@ function mapUrlOurs(s) { return s.state === 'patched' || s.state === 'eta'; }
 function showUiState(m) {
     if (!m.ok) return { state: 'absent', reason: m.reason, na: !!m.na };
     var sites = [[m.str, m.strBytes], [m.call, m.callBytes]];
-    /* g01-apps: 'eta', the URL with the turn card that earlier releases wrote (its call site is the same) */
-    var str = m.strIs === 'eta' ? 'patched' : m.strIs;
+    /* g01-apps: 'other', the other of the two URLs (carplay_locate.js SHOWUI_WITH_CARD; its call site is the same) */
+    var str = m.strIs === 'other' ? 'patched' : m.strIs;
     if (str !== m.callIs || m.strIs === 'mixed') return { state: 'unknown', reason: 'ShowUI URL: partly patched', sites: sites };
-    return { state: m.strIs === 'stock' ? 'original' : m.strIs === 'eta' ? 'eta' : 'patched', sites: sites };
+    return { state: m.strIs === 'stock' ? 'original' : m.strIs === 'other' ? 'other' : 'patched', sites: sites };
 }
 
 /* The URL edits' states (`c` classified): ours when any holds our bytes. */
-function urlsOurs(c) { return mapUrlOurs(c.mapurl) || c.showui.state === 'patched' || c.showui.state === 'eta'; }
+function urlsOurs(c) { return mapUrlOurs(c.mapurl) || c.showui.state === 'patched' || c.showui.state === 'other'; }
 
 function selfstartState(buf, s) {
     if (!s.ok) return { state: 'unknown', reason: s.reason };
@@ -324,7 +327,7 @@ function notPristine(c) {
     var bad = unrecognised(c);
     if (bad.length) return brief(bad);
     var edited = EDITS.filter(function (e) { return c[e].state !== 'original'; }).concat(mapUrlOurs(c.mapurl) ? ['mapurl'] : [],
-        c.showui.state === 'patched' || c.showui.state === 'eta' ? ['showui'] : []);
+        c.showui.state === 'patched' || c.showui.state === 'other' ? ['showui'] : []);
     return edited.length ? edited.join(', ') + ' edited' : null;
 }
 
@@ -377,7 +380,8 @@ function describe(name, s) {
         : 'PATCHED (the phone streams the cluster map from connect: ' + MAP_URL + ')';
     if (name === 'showui') return s.state === 'absent' ? 'NOT APPLIED (' + s.reason + ')'
         : s.state === 'original' ? 'ORIGINAL (ShowUI asks the phone for ' + locator.ALT_URL + ')'
-        : s.state === 'eta' ? 'PATCHED WITH ETA (ShowUI asks the phone for ' + SHOWUI_ETA_URL + ', with the turn card; the patch writes ' + SHOWUI_URL + ')'
+        : s.state === 'other' ? 'PATCHED OTHER (ShowUI asks the phone for ' + SHOWUI_OTHER_URL + '; the patch writes ' + SHOWUI_URL + ')'
+        : locator.SHOWUI_WITH_CARD ? 'PATCHED (ShowUI asks the phone for ' + SHOWUI_URL + ', with the arrival-time card)'
         : 'PATCHED (ShowUI asks the phone for ' + SHOWUI_URL + ', the map alone, no turn card)';
     if (name === 'selfstart') return s.state === 'original' ? 'ORIGINAL (waits for NavController; stream never starts)' : 'SELF-START (CarPlay starts the cluster stream itself)';
     return s.state === 'original' ? 'ORIGINAL (IC_HIGH advertises ' + s.res.w + 'x' + s.res.h + ')' : 'PATCHED (IC_HIGH advertises ' + geomText(s.res) + ')';
@@ -728,7 +732,7 @@ function cmdVerify(target) {
         ', self-start ' + (c.selfstart.state === 'patched' ? 'on' : 'off') +
         ', res ' + (c.res.state === 'patched' ? c.res.res.w + 'x' + c.res.res.h : 'stock') +
         ', map URL ' + (c.mapurl.state === 'patched' ? 'on' : c.mapurl.state === 'eta' ? 'on with ETA' : c.mapurl.state === 'original' ? 'off' : 'n/a') +
-        ', ShowUI URL ' + (c.showui.state === 'patched' ? 'map alone' : c.showui.state === 'eta' ? 'with ETA' : c.showui.state === 'original' ? 'stock' : 'n/a') + '\n');
+        ', ShowUI URL ' + (c.showui.state === 'patched' ? (locator.SHOWUI_WITH_CARD ? 'with ETA' : 'map alone') : c.showui.state === 'other' ? 'the other one' : c.showui.state === 'original' ? 'stock' : 'n/a') + '\n');
 }
 
 function fsyncFile(path) {

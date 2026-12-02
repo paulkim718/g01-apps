@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.29 (g01-apps): Patch writes 1088x656 at 138x83 mm with the safe area 504x640 at 286,0 and the ShowUI URL with the turn card and arrival time; waze-on-cluster crops the card off. The 0.6.28 patch is prompted to patch again.
+
 0.6.28 (g01-apps): Patch writes the ShowUI URL for the map alone (no turn card) and 138x61 mm again; the 0.6.27 patch is prompted to patch again.
 
 0.6.27 (g01-apps): Patch writes 1088x480 at 188x83 mm with the safe area 504x440 at 286,0 (a smaller turn card at the top); the 0.6.26 patch is prompted to patch again.

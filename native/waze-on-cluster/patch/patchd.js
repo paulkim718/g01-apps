@@ -789,14 +789,14 @@ function editState(text, known) {
     var mmMatch = /res:\s+PATCHED \(IC_HIGH advertises \d+x\d+ at (\d+x\d+)mm/.exec(text);
     var resOriginal = /res:\s+ORIGINAL/.test(text);
     /* The URL edits (map URL, ShowUI URL): 'eta' (both edits as this
-     * version writes them; g01-apps: the ShowUI URL now asks for the map
-     * alone, and its old form with the card, PATCHED WITH ETA, is 'no-eta'), 'map' (the map URL alone, on a build
+     * version writes them; g01-apps: the ShowUI URL that carplay_locate.js
+     * SHOWUI_WITH_CARD does not choose, PATCHED OTHER, is 'no-eta'), 'map' (the map URL alone, on a build
      * without the ShowUI URL edit), 'no-eta' (either in a form CarPlay's
      * Patch button replaces or completes), 'off', or null where the
      * build lacks both or the status says neither. */
-    var m5 = /^mapurl:\s+(ORIGINAL|PATCHED WITH ETA|PATCHED) /m.exec(text), m6 = /^showui:\s+(ORIGINAL|PATCHED WITH ETA|PATCHED) /m.exec(text);
+    var m5 = /^mapurl:\s+(ORIGINAL|PATCHED WITH ETA|PATCHED) /m.exec(text), m6 = /^showui:\s+(ORIGINAL|PATCHED OTHER|PATCHED) /m.exec(text);
     var e5 = m5 ? m5[1] : null, e6 = m6 ? m6[1] : null;
-    var mapurl = e5 === 'PATCHED WITH ETA' || e6 === 'PATCHED WITH ETA' || (e5 === 'PATCHED' && e6 === 'ORIGINAL') || (e5 === 'ORIGINAL' && e6 === 'PATCHED') ? 'no-eta'
+    var mapurl = e5 === 'PATCHED WITH ETA' || e6 === 'PATCHED OTHER' || (e5 === 'PATCHED' && e6 === 'ORIGINAL') || (e5 === 'ORIGINAL' && e6 === 'PATCHED') ? 'no-eta'
         : e6 === 'PATCHED' ? 'eta' : e5 === 'PATCHED' ? 'map' : e5 === 'ORIGINAL' || e6 === 'ORIGINAL' ? 'off' : null;
     var state, mode = null, reason = null;
     var res = resMatch ? resMatch[1] : null;

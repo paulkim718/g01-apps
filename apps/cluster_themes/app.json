@@ -2,7 +2,7 @@
   "id": "cluster_themes",
   "title": "Cluster Themes",
   "description": "Redraws the instrument cluster: GT3 race dash, M-style, Sport, Minimal, Roadster, Track, Drag, Rally, Retro 80s, Cruise or Dyno (BMW-coloured readout tiles), with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
-  "version": "0.13.26",
+  "version": "0.13.27",
   "vendor": "custom",
   "loggingId": "OAC1",
   "iconGlyph": "CLU",
@@ -25,7 +25,11 @@
     "sensors.js",
     "badges.js",
     "screen.js",
-    "runs.js"
+    "runs.js",
+    "np_widget.js",
+    "nowplaying.js",
+    "jpeg_decoder.js",
+    "mapmask.js"
   ],
   "signals": {
     "de.bmw.infotainment.vehicle.CDS": {
@@ -76,7 +80,8 @@
     },
     "de.bmw.infrastructure.EnvironmentalInformation": {
       "ExteriorTemperature": "s"
-    }
+    },
+    "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": "*"
   },
   "screens": [
     {
@@ -105,6 +110,10 @@
         [
           "gt3",
           "GT3"
+        ],
+        [
+          "g01map",
+          "G01 map (map shaped to BMW's gauges)"
         ],
         [
           "m",
@@ -157,6 +166,10 @@
         [
           "hoodcal",
           "Hood calibration"
+        ],
+        [
+          "ruler",
+          "Ruler (full screen)"
         ]
       ]
     },
@@ -179,6 +192,10 @@
         [
           "gt3",
           "GT3"
+        ],
+        [
+          "g01map",
+          "G01 map (map shaped to BMW's gauges)"
         ],
         [
           "m",
@@ -237,6 +254,10 @@
           "GT3"
         ],
         [
+          "g01map",
+          "G01 map (map shaped to BMW's gauges)"
+        ],
+        [
           "m",
           "M"
         ],
@@ -291,6 +312,10 @@
         [
           "gt3",
           "GT3"
+        ],
+        [
+          "g01map",
+          "G01 map (map shaped to BMW's gauges)"
         ],
         [
           "m",

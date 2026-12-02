@@ -807,6 +807,89 @@ static void layers_hosting()
        r.st().state == "showing" && r.st().target == "map" && !r.st().hosted && r.drawing("map", f, &with) && with);
 }
 
+/* g01-apps: an I420 frame of fw x fh in an R8 atlas as the feed takes it
+ * (Y, then U and V side by side under it), and a part of one. */
+static std::vector<uint8_t> atlas_of(uint32_t fw, uint32_t fh, int seed)
+{
+    std::vector<uint8_t> f((size_t)fw * fh * 3 / 2);
+    for (size_t i = 0; i < f.size(); i++)
+        f[i] = (uint8_t)(i < (size_t)fw * fh ? (i / 7 + (i / fw) * 3 + seed * 17) & 0xff : (i * 5 + seed) & 0xff);
+    return f;
+}
+static std::vector<uint8_t> part_of(const std::vector<uint8_t> &f, uint32_t fw, uint32_t fh, uint32_t x, uint32_t y,
+                                    uint32_t w, uint32_t h)
+{
+    std::vector<uint8_t> c((size_t)w * h * 3 / 2);
+    for (uint32_t r = 0; r < h; r++)
+        std::copy_n(&f[(size_t)(y + r) * fw + x], w, &c[(size_t)r * w]);
+    for (uint32_t r = 0; r < h / 2; r++)
+        for (uint32_t p = 0; p < 2; p++)
+            std::copy_n(&f[(size_t)(fh + y / 2 + r) * fw + p * (fw / 2) + x / 2], w / 2, &c[(size_t)(h + r) * w + p * w / 2]);
+    return c;
+}
+
+/* g01-apps (slot_crop, FeedConfig::own_crop): the whole 1088x688 picture
+ * decoded; on its own slot the map is its bottom 1088x480, pixel for pixel,
+ * over the whole slot; a theme hosting it from its layers with no src gets
+ * the whole picture, at its rect. */
+static void slot_crop()
+{
+    const uint32_t FW = 1088, FH = 688;
+    const std::vector<uint8_t> f = atlas_of(FW, FH, 7);
+    Rig r;
+    FeedConfig fc;
+    fc.socket = r.path;
+    fc.video.level_bits = 0;
+    fc.video.w = FW;
+    fc.video.h = FH;
+    fc.own_crop = MapRect{0, 208, 1088, 480};
+    r.feed.reset(new MapFeed(fc));
+    r.feed->set_stream(true, false, Picture::Shown);
+    r.pump(2500, &f);
+    bool with = false;
+    const crs::Layer *l = r.map_layer();
+    ok("slot_crop: on the map slot, the whole 1088x480 slot, the picture's bottom 1088x480 in it",
+       r.st().state == "showing" && r.st().target == "map" && l && l->params.rect.x == 0 && l->params.rect.y == 0 &&
+           l->params.rect.w == 1088 && l->params.rect.h == 480 && r.drawing("map", part_of(f, FW, FH, 0, 208, 1088, 480), &with) &&
+           with);
+
+    std::unique_ptr<cr::Client> theme(new cr::Client("theme", r.path));
+    r.other = theme.get();
+    r.pump(100, &f);
+    const cr::EffectOptions fx{"#version 100\nvoid main(){gl_FragColor=vec4(0.0);}", "", 0};
+    cr::LayerOptions mask;
+    mask.target = "panel";
+    mask.x = 416; mask.y = 0; mask.w = 1088; mask.h = 688;
+    theme->effect(mask, fx);
+    r.pump(1500, &f);
+    cr::Host h;
+    h.into = "panel";
+    h.target = "map";
+    h.x = 416; h.y = 0; h.w = 1088; h.h = 688;   /* no src: all of the map target */
+    theme->host(h);
+    r.pump(2500, &f);
+    const crs::Layer *hl = r.map_layer();
+    ok("slot_crop: hosted, the whole 1088x688 picture at the host's rect, 1:1",
+       r.st().state == "showing" && r.st().target == "panel" && r.st().hosted && hl && hl->params.rect.x == 416 &&
+           hl->params.rect.y == 0 && hl->params.rect.w == 1088 && hl->params.rect.h == 688 && r.drawing("panel", f, &with) && with);
+    r.other = nullptr;
+    theme.reset();
+    r.pump(2500, &f);
+    ok("slot_crop: the theme gone, the slot's part on the map slot again",
+       r.st().target == "map" && !r.st().hosted && r.drawing("map", part_of(f, FW, FH, 0, 208, 1088, 480), &with) && with);
+    /* on the panel (a theme's "start panel"), at map_rect: the whole picture */
+    FeedConfig pc = fc;
+    pc.target = "panel";
+    pc.rect = MapRect{416, 0, 1088, 688};
+    r.feed.reset(new MapFeed(pc));
+    r.feed->set_stream(true, false, Picture::Shown);
+    r.pump(2500, &f);
+    const crs::Layer *pl = r.map_layer();
+    ok("slot_crop: on the panel at map_rect 416,0,1088,688, the whole picture, 1:1",
+       r.st().state == "showing" && r.st().target == "panel" && pl && pl->params.rect.x == 416 && pl->params.rect.y == 0 &&
+           pl->params.rect.w == 1088 && pl->params.rect.h == 688 && r.drawing("panel", f, &with) && with);
+}
+
 /* The cluster's map hosted (MapFeeds, as the service runs it): its worker
  * scales the host's part, so the service's loop is woken (wake_in_ms) to
  * take the scaled frame and draws it without waiting for another frame. */
@@ -1578,6 +1661,7 @@ int main()
     setvbuf(stdout, nullptr, _IONBF, 0);
     hosting();
     layers_hosting();
+    slot_crop();
     hosted_wake();
     vpp_hosting();
     always_packed_map();

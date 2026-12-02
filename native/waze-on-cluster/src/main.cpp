@@ -270,6 +270,19 @@ int serve(Config cfg)
         log_warn("cluster_target = %s is ignored: map or panel; map instead", cluster_target.c_str());
     if (const char *why = parse_map_rect(cfg.str("map_rect"), &fc.rect))
         log_warn("map_rect = %s is ignored: %s; the map area instead", cfg.str("map_rect").c_str(), why);
+    /* g01-apps: the frame's part on the map's own slot (map_feed.h FeedConfig::own_crop) */
+    if (const char *why = parse_map_rect(cfg.str("slot_crop"), &fc.own_crop)) {
+        log_warn("slot_crop = %s is ignored: %s; the whole frame instead", cfg.str("slot_crop").c_str(), why);
+        fc.own_crop = MapRect();
+    } else if (fc.own_crop.set() && (!fc.own_crop.fits(vc.tex_width, vc.tex_height) ||
+                                     (fc.own_crop.x | fc.own_crop.y | fc.own_crop.w | fc.own_crop.h) % 2)) {
+        log_warn("slot_crop = %s is ignored: even numbers inside tex_size %ux%u; the whole frame instead",
+                 cfg.str("slot_crop").c_str(), vc.tex_width, vc.tex_height);
+        fc.own_crop = MapRect();
+    } else if (fc.own_crop.set()) {
+        log_info("slot_crop: the map's own slot shows the frame's %ux%u at %u,%u; a host gets the whole %ux%u",
+                 fc.own_crop.w, fc.own_crop.h, fc.own_crop.x, fc.own_crop.y, vc.tex_width, vc.tex_height);
+    }
     fc.hud_width_pct = (unsigned)cfg.num("hud_width_pct");
     if (fc.hud_width_pct && fc.hud_width_pct < 20) {
         log_warn("hud_width_pct %u: 0 or 20-100; the default box instead", fc.hud_width_pct);
@@ -567,6 +580,7 @@ void define_keys(Config *cfg)
     cfg->define("tex_size", "1088x480");
     cfg->define("src_crop", "");
     cfg->define("map_rect", "");
+    cfg->define("slot_crop", "");
     cfg->define("cluster_target", "map");
     cfg->define("dirty_threshold", "8");
     cfg->define("dirty_settle_ms", "1000");

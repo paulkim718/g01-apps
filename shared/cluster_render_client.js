@@ -52,6 +52,8 @@ const MAX_DIRTY = 16;
 const BACKOFF_MS = [250, 500, 1000, 2000];
 const SET_KEYS = ['klass', 'z', 'x', 'y', 'w', 'h', 'visible', 'exclusive', 'prewarm', 'contend', 'guide_hold',
     'opacity', 'rotate', 'sx', 'sy', 'px', 'py'];
+// an effect layer's render state (PROTOCOL.md "Render state"; services whose hello has render_state 1)
+const RENDER_KEYS = ['blend', 'blend_src', 'blend_dst', 'blend_src_alpha', 'blend_dst_alpha', 'blend_op', 'blend_op_alpha', 'color_mask'];
 const MESH_KEYS = ['projection', 'fov', 'ortho_h', 'near', 'far', 'cx', 'cy', 'cz', 'crx', 'cry', 'crz'];
 const UNIFORM_WIDTH = { float: 1, vec2: 2, vec3: 3, vec4: 4, mat4: 16 };
 
@@ -288,6 +290,7 @@ class ClusterRender extends EventEmitter {
         } else {
             m.fs = o.fs;
             if (o.vs) m.vs = o.vs;
+            RENDER_KEYS.forEach((k) => { if (o[k] !== undefined) m[k] = o[k]; });
             if (o.time_fps !== undefined) m.time_fps = o.time_fps;
             if (o.time) m.time = 1;
         }

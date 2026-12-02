@@ -213,7 +213,10 @@ const Runs = require('./runs');
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
 // the widget types drawn as pixels (image layers, packed into sheets unless "own": true); the rest are shaders
-const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true };
+const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nowplaying: true };
+// g01-apps: loaded only by a layout that uses them (other apps share hud.js without these files)
+let npWidget = null, mapMask = null;
+const NP_MS = 500;               // the now-playing box: the track looked at twice a second, the bar repainted at most once
 const STATUS_ASK_MS = 2000;      // after a rebuild: ask cluster-render for its own status text
 const LAYER_BUDGET = 8;          // cluster-render's limit per client connection (CompositorLimits.per_client; confirmed on the car Nov 5 2026)
 const MAX_CONN = 4;              // connections a layout may ask for ("conn"): 32 layers service-wide / 8 per connection
@@ -710,6 +713,8 @@ class HudApp {
         this._guard('screen stop', () => this.screen.stop());
         this.clients.forEach((c) => c.close());
         this.atlases.clear();
+        if (this.masks) this.masks.clear();
+        if (this.tracks) this._guard('now playing stop', () => this.tracks.stop());
     }
 
     /**
@@ -1247,6 +1252,12 @@ class HudApp {
         this.log.info('layout "' + layout.name + '", theme ' + this.theme.name + (this.layoutTheme ? '' : ' (' + this.setting('hudTheme') + ')'));
         const shown = layout.widgets.filter((w) => !(w.toggle && !this._toggleOn(w.toggle)) && !(w.themes && w.themes.indexOf(this.themeName) < 0));
         this._setNeeds(shown);
+        // g01-apps: the track playing, for a "nowplaying" widget (CarPlay's, from BMW's MediaPlayer)
+        if (shown.some((w) => w.type === 'nowplaying')) {
+            if (!npWidget) npWidget = require('./np_widget');
+            if (!this.tracks) this.tracks = new npWidget.TrackSource(this.ctx.signals, this.log);
+            this.tracks.start();
+        }
         // plan the layers first (a sheet's size is only known once every member is placed), then make them
         // in that order: within a class and z, cluster-render puts the newer layer on top. Small sheets
         // first; a bigger limit only when the layer budget needs it (see the header).
@@ -1390,7 +1401,14 @@ class HudApp {
             c = this._clientAt(this._connOf(w));
             const base = { target: this.target, klass: w.class || 'content', z: w.z || 0, x: w.x, y: w.y, w: w.w, h: w.h };
             if (IMAGE_TYPES[w.type]) ref = c.image(Object.assign({ iw: w.w, ih: w.h }, base));
-            else ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
+            else {
+                // g01-apps: a map window's cut erases what is under it (the map) to see-through outside the outline
+                if (w.type === 'mapmask' && w.mode === 'cut') {
+                    Object.assign(base, { blend: 'alpha', blend_src: 'zero', blend_dst: 'one_minus_src_alpha',
+                        blend_src_alpha: 'zero', blend_dst_alpha: 'one_minus_src_alpha' });
+                }
+                ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
+            }
             if (!ref) { this.log.warn('widget "' + w.id + '": layer refused'); return; }
             this.placed.push({ c, ref, x: w.x, y: w.y, w: w.w, h: w.h });
         }
@@ -1411,6 +1429,8 @@ class HudApp {
                     ' px; the glyphs keep their shape at w ' + x.cells * a.cellW + ', h ' + a.cellH);
             }
         } else if (w.type === 'gridlabels') this._paintGridLabels(x);
+        else if (w.type === 'mapmask') this._mapMask(x);
+        else if (w.type === 'nowplaying') { x.cover = {}; this._blit(x, null, Buffer.alloc(w.w * w.h * 4)); x.px = null; }
         else if (w.type === 'icon') this._blit(x, null, paintIcon(w.icon, w.w, w.h, color(t, w.color || 'fg')));
         else if (w.type === 'sdash') {
             c.uniform(ref, 'u_size', [w.w, w.h]);
@@ -1648,6 +1668,32 @@ class HudApp {
     }
 
     /** A tiles widget's tiles in use: [{ x, y, w, h, slot, bar }], the ones with a valid rect, toggles on, TILE_MAX at most. */
+    /**
+     * g01-apps: a "mapmask" widget's distance picture (shared/mapmask.js) as an R8 asset its shader samples, made
+     * once per outline and connection; "mode" cut (erase outside) or fade (black inside the edge, "fade" px).
+     */
+    _mapMask(x) {
+        const w = x.w;
+        if (!mapMask) mapMask = require('./mapmask');
+        this.masks = this.masks || new Map();
+        const key = x.ci + ':' + JSON.stringify([w.poly, w.x, w.y, w.w, w.h]);
+        let m = this.masks.get(key);
+        if (!m) {
+            const t0 = Date.now();
+            const d = mapMask.build(w.poly, { x: w.x, y: w.y, w: w.w, h: w.h }, 2, 48);
+            const ref = x.c.asset({ target: this.target, format: 'r8', w: d.w, h: d.h, sampling: 'bilinear' });
+            if (!ref) { this.log.warn('widget "' + w.id + '": mask asset refused (' + d.w + 'x' + d.h + ')'); return; }
+            x.c.pixels(ref, null, d.buf);
+            m = { ref, k: d.k };
+            this.masks.set(key, m);
+            this.log.info('map window mask ' + d.w + 'x' + d.h + ' R8 for ' + w.poly.length + ' points in ' + (Date.now() - t0) + ' ms');
+        }
+        x.c.bind(x.ref, 'u_mask', m.ref);
+        x.c.uniform(x.ref, 'u_k', [m.k]);
+        x.c.uniform(x.ref, 'u_mode', [w.mode === 'cut' ? 0 : 1]);
+        x.c.uniform(x.ref, 'u_fade', [isNum(w.fade) ? w.fade : 34]);
+    }
+
     _tiles(w) {
         return (Array.isArray(w.tiles) ? w.tiles : []).filter((b) => b && isNum(b.x) && isNum(b.y) && isNum(b.w) && isNum(b.h)
             && !(b.toggle && !this._toggleOn(b.toggle))).slice(0, TILE_MAX);
@@ -1725,6 +1771,20 @@ class HudApp {
 
     _update(x, now, force) {
         const w = x.w;
+        if (w.type === 'nowplaying') {
+            if (!force && now - x.lastPaint < NP_MS) return;
+            x.lastPaint = now;
+            const t = this.tracks ? this.tracks.track() : null;
+            let pos = t ? t.position : null;
+            if (t && pos !== null && pos !== undefined && t.playing && t.positionAt) pos = Math.min(t.duration || Infinity, pos + (now - t.positionAt));
+            const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover) : null;
+            const bar = t && t.duration > 0 && pos !== null && pos !== undefined ? Math.round(200 * pos / t.duration) : -1;
+            const key = t ? [t.title, t.artist, x.cover.key || '', bar].join('|') : '';
+            if (!force && key === x.last) return;
+            x.last = key;
+            this._blitDiff(x, npWidget.paint(w, t ? Object.assign({}, t, { position: pos }) : null, art, color(this.theme, 'accent').slice(0, 3)));
+            return;
+        }
         if (w.type === 'atext') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             const s = this._resolve(w.text);

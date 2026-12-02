@@ -1227,4 +1227,28 @@ void main() {
 }
 `;
 
-module.exports = { shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, dial: DIAL, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES };
+const MAPMASK = `// g01-apps: a map window of any shape for a cluster-render "effect" layer (GLSL ES 1.00) over the map, from
+// the signed distance to its outline in u_mask (shared/mapmask.js: 128 + d * 127 / range, + outside). u_mode 0
+// (cut, drawn with blend_src zero / blend_dst one_minus_src_alpha for colour and alpha): alpha 1 outside, so the
+// map there is erased to see-through, smooth over a pixel at the edge; 1 (fade, drawn over at source alpha):
+// black inside, from opaque at the edge to clear u_fade px in, smoothstep. v_uv (0,0) is the top-left.
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_mask;
+uniform float u_k;
+uniform float u_mode;
+uniform float u_fade;
+
+void main() {
+    float d = (texture2D(u_mask, v_uv).r - 0.50196) * u_k;
+    if (u_mode < 0.5) {
+        gl_FragColor = vec4(0.0, 0.0, 0.0, clamp(d + 0.5, 0.0, 1.0));
+    } else {
+        float f = 1.0 - clamp(-d / u_fade, 0.0, 1.0);
+        f = f * f * (3.0 - 2.0 * f);
+        gl_FragColor = vec4(0.0, 0.0, 0.0, d < 0.0 ? f : 0.0);
+    }
+}
+`;
+
+module.exports = { mapmask: MAPMASK, shiftbar: SHIFTBAR, arc: ARC, revbar: REVBAR, lights: LIGHTS, fill: FILL, box: BOX, grid: GRID, segbar: SEGBAR, mdash: MDASH, mtach: MTACH, sdash: SDASH, boxes: BOXES, atext: ATEXT, dial: DIAL, meter: METER, gmeter: GMETER, revarc: REVARC, tiles: TILES };

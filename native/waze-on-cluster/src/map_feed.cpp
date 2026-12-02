@@ -167,8 +167,8 @@ void MapFeed::make_layer()
             part_ = OutputPart{crop.x, crop.y, crop.w, crop.h, dw, dh};
         log_info("render: hosted on %s: the map's %ux%u at %u,%u, as %ux%u%s", host_.into.c_str(), crop.w,
                  crop.h, crop.x, crop.y, dw, dh, part_.set() ? ", made by VPP (hosted_vpp_scale)" : "");
-    } else if (cfg_.target == "hud" && cfg_.scale_down && (sw < cfg_.video.w || sh < cfg_.video.h) && sw >= 64 &&
-               sh >= 32 && sw <= cfg_.video.w && sh <= cfg_.video.h) {
+    } else if (cfg_.target == "hud" && cfg_.scale_down && (sw < own_w() || sh < own_h()) && sw >= 64 &&
+               sh >= 32 && sw <= own_w() && sh <= own_h()) {
         q.x += (q.w - sw) / 2;
         q.y += (q.h - sh) / 2;
         q.w = sw;
@@ -181,9 +181,34 @@ void MapFeed::make_layer()
         shape_.h = cfg_.video.h;
         shape_.dw = sw;
         shape_.dh = sh;
+        if (own_cropped()) {
+            shape_.crop_x = cfg_.own_crop.x;
+            shape_.crop_y = cfg_.own_crop.y;
+            shape_.crop_w = cfg_.own_crop.w;
+            shape_.crop_h = cfg_.own_crop.h;
+        }
         shape_.level_bits = cfg_.scaled_level_bits;
         shape_.radius = cfg_.hud_round_corners ? (sh / 12 > 6 ? sh / 12 : 6) : 0;
         shape_.black = cfg_.hud_black_background;
+    } else if (own_cropped()) {
+        /* g01-apps (slot_crop): the frame's part for the feed's own target,
+         * cut by the worker, drawn at the quad (1:1 where it is the part's
+         * size: the map slot) */
+        const MapRect &c = cfg_.own_crop;
+        const uint32_t dw = (q.w < c.w ? q.w : c.w) & ~3u, dh = (q.h < c.h ? q.h : c.h) & ~1u;
+        vo.w = dw;
+        vo.h = dh;
+        scaling_ = true;
+        shape_ = ScaleShape();
+        shape_.w = cfg_.video.w;
+        shape_.h = cfg_.video.h;
+        shape_.dw = dw;
+        shape_.dh = dh;
+        shape_.crop_x = c.x;
+        shape_.crop_y = c.y;
+        shape_.crop_w = c.w;
+        shape_.crop_h = c.h;
+        shape_.level_bits = cfg_.video.level_bits;   /* rounded in the decoder's packing already */
     }
     /* a VPP-made picture is of no use to a layer of another part, or none */
     if (held_part_.set() && held_part_ != part_) {
@@ -266,20 +291,32 @@ void MapFeed::remake_layer()
  * the HUD with a size set, that width (the picture's shape kept, at most the
  * HUD's height), centred; on the HUD then moved by the offset, held inside
  * the scene. */
+bool MapFeed::own_cropped() const
+{
+    /* on the panel (a theme's: map_rect places it) the whole frame, as hosted */
+    if (cfg_.target == "panel")
+        return false;
+    const MapRect &c = cfg_.own_crop;
+    return c.set() && c.h && c.fits(cfg_.video.w, cfg_.video.h) && !((c.x | c.y | c.w | c.h) % 2) &&
+           (c.w != cfg_.video.w || c.h != cfg_.video.h);
+}
+
 crk::QuadRect MapFeed::quad(uint32_t tw, uint32_t th) const
 {
-    if (cfg_.target != "hud" || !cfg_.video.w || !cfg_.video.h)
-        return crk::map_quad(tw, th, cfg_.video.w, cfg_.video.h);
+    /* the map area's shape is the part shown on the feed's own target */
+    const uint32_t vw = own_w(), vh = own_h();
+    if (cfg_.target != "hud" || !vw || !vh)
+        return crk::map_quad(tw, th, vw, vh);
     crk::QuadRect q;
     const unsigned pct = cfg_.hud_width_pct;
     if (!pct) {
-        q = crk::map_quad(tw, th, cfg_.video.w, cfg_.video.h);
+        q = crk::map_quad(tw, th, vw, vh);
     } else {
         uint64_t w = (uint64_t)tw * (pct > kHudMaxPct ? kHudMaxPct : pct) / 100;
-        uint64_t h = (w * cfg_.video.h + cfg_.video.w / 2) / cfg_.video.w;
+        uint64_t h = (w * vh + vw / 2) / vw;
         if (h > th) {
             h = th;
-            w = (h * cfg_.video.w + cfg_.video.h / 2) / cfg_.video.h;
+            w = (h * vw + vh / 2) / vh;
         }
         q = crk::QuadRect{(uint32_t)((tw - w) / 2), (uint32_t)((th - h) / 2), (uint32_t)w, (uint32_t)h};
     }

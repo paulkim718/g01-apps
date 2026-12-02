@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.31 (g01-apps): Patch writes 1152x688 at 146x87 mm with the safe area 504x672 at 318,0, for Cluster Themes' "G01 map" layout (the map slot looks the same); the 0.6.30 patch is prompted to patch again.
+
 0.6.30 (g01-apps): Patch writes 1088x688 at 138x87 mm with the safe area 504x672 at 286,0 (208 px cropped off for the turn card); the 0.6.29 patch is prompted to patch again.
 
 0.6.29 (g01-apps): Patch writes 1088x656 at 138x83 mm with the safe area 504x640 at 286,0 and the ShowUI URL with the turn card and arrival time; waze-on-cluster crops the card off. The 0.6.28 patch is prompted to patch again.

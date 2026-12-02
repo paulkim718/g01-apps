@@ -40,6 +40,8 @@ const TYPES = {
     gmeter: [],
     tiles: ['tiles'],
     revarc: ['center', 'r', 'start', 'sweep'],
+    mapmask: ['poly', 'mode'],   // g01-apps: a map window of any shape (shared/mapmask.js)
+    nowplaying: [],              // g01-apps: the track playing (shared/nowplaying.js)
 };
 const CLASSES = ['ambient', 'content', 'overlay', 'alert'];
 

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "name": "Ruler",
+  "theme": "gt3",
+  "_about": "g01-apps: a full-screen pixel ruler for photos, to fit layouts to BMW's own cluster: a thin line every 10 px, a bright green one every 100 px, an x/y label at every 100 px crossing, and nothing between the lines, so BMW's display shows through. Photograph it straight on.",
+  "widgets": [
+    {
+      "id": "grid",
+      "type": "grid",
+      "z": 2,
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 720,
+      "step": 10,
+      "major": 10
+    },
+    {
+      "id": "labels",
+      "type": "gridlabels",
+      "z": 5,
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 720,
+      "step": 100,
+      "font": "head"
+    }
+  ]
+}

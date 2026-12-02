@@ -100,13 +100,13 @@ const ZOOM_STEP = 10;
 const RESTART_FAILED = { refused: 'not accepted', stayed: 'the head unit stayed on', error: 'command failed' };
 
 /* The native central-map slot's size, which the patch advertises to the phone. */
-const SIZE = '1088x688';   /* g01-apps: the map slot under 208 px for the turn card, cropped off (carplay_patch.js RES_DEFAULT, waze-on-cluster.conf src_crop) */
+const SIZE = '1152x688';   /* g01-apps: the map slot under 208 px for the turn card, cropped off (carplay_patch.js RES_DEFAULT, waze-on-cluster.conf src_crop) */
 /* The safe area CarPlay's Patch button writes: where the phone keeps its guidance UI,
  * inside the part of the map the gauges leave visible. */
-const SAFE = '504x672+286+0';   /* g01-apps: the card at the top (cropped), the arrival-time bar in view (carplay_patch.js SAFE_DEFAULT) */
+const SAFE = '504x672+318+0';   /* g01-apps: the card at the top (cropped), the arrival-time bar in view (carplay_patch.js SAFE_DEFAULT) */
 /* g01-apps: the physical size the Patch button writes with SIZE (carplay_patch.js RES_DEFAULT); a
  * patchd that reports it ("mm") and another one is outdated */
-const MM = '138x87';   /* g01-apps: 7.9 px/mm, as 1088x480 at 138x61 (carplay_patch.js RES_DEFAULT) */
+const MM = '146x87';   /* g01-apps: 7.9 px/mm, as 1088x480 at 138x61 (carplay_patch.js RES_DEFAULT) */
 /* The HUD map's size: HUD_STEP_PCT steps from HUD_MIN_PCT to HUD_MAX_PCT (85 %, the widest the HUD shows
  * whole), HUD_SIZE_STEPS of them. Standard (0) counts as HUD_STANDARD_PCT, about what the fitted box is. */
 const HUD_MIN_PCT = 30, HUD_MAX_PCT = 85, HUD_STEP_PCT = 5, HUD_STANDARD_PCT = 57;

@@ -102,6 +102,13 @@ struct FeedConfig {
     std::string target = "map";
     cr::VideoOptions video;   /* w and h are the decoded frame's */
     MapRect rect;             /* where in the target; unset: the map area */
+    /* g01-apps (slot_crop): the part of each decoded frame the map shows on
+     * its own target (the map slot, and the HUD), cropped by the scaling
+     * worker; the map area is sized by it. Hosted, the host's src covers
+     * the whole frame, and on the panel (a theme's, at map_rect) the whole
+     * frame is drawn, so a theme can show more than the slot does.
+     * Unset: the whole frame, as before. Held inside the frame, even. */
+    MapRect own_crop;
     bool guide_hold = true;   /* the layer's guide_hold: BMW's turn box hidden while the map shows */
     /* On the HUD: the map's width in percent of the HUD's (its height follows
      * the picture's shape, at most the HUD's), centred. 0: the kit's fitted
@@ -297,6 +304,11 @@ private:
     void keep_newest();
     /* On the HUD also notes the offset it places the map at. */
     crk::QuadRect quad(uint32_t tw, uint32_t th) const;
+    /* FeedConfig::own_crop usable (set, even, inside the frame, not all of it) */
+    bool own_cropped() const;
+    /* the size of the part shown on the feed's own target: own_crop's, else the frame's */
+    uint32_t own_w() const { return own_cropped() ? cfg_.own_crop.w : cfg_.video.w; }
+    uint32_t own_h() const { return own_cropped() ? cfg_.own_crop.h : cfg_.video.h; }
     void count_second(int64_t now_ms);
     /* The layer is visible or about to be, on a connection. */
     bool sending() const;

@@ -139,9 +139,7 @@ int main()
                fallback_rules(&p, shipped("panel_fallback_scene_id"), shipped_allowed, &err) &&
                p.fallback_scene_id == 0x01000400);
     }
-    /* g01-apps: shipped off (its cover showed as a black box in the G01's tach); the rest still loads with it on */
-    ok("shipped: no hold", shipped("guide_hold") == "0");
-    ok("on: a hold", load({"guide_hold=1"}, &t, &err) && t.size() == 2 && err.empty());
+    ok("shipped: a hold", shipped("guide_hold") == "1" && load({}, &t, &err) && t.size() == 2 && err.empty());
     {
         std::vector<uint64_t> allowed;
         std::stringstream ss(shipped("scene_ids_allowed"));

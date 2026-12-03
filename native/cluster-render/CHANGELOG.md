@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+(g01-apps, version unchanged) `guide_hold` 0 shipped: on the G01 the hold's empty cover scene showed as a black box in the tach, over every layer and after the route ended, until a restart.
+
 0.8.29 (g01-apps): a layer's `cut` 0 (set when it is made): the target's cut-outs never cut it, so a box drawn over a shaped cut-out (G01 map's now playing) shows whole, its soft edges over the cluster's own pixels. The hello says `layer_cut` 1.
 
 0.8.28 (g01-apps): the Slot Probe's leftovers removed: its 25 p<slot> targets (each with the panel's scene id) and the slot table rows in the status; `targets = map,panel,hud` again.

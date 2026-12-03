@@ -139,7 +139,9 @@ int main()
                fallback_rules(&p, shipped("panel_fallback_scene_id"), shipped_allowed, &err) &&
                p.fallback_scene_id == 0x01000400);
     }
-    ok("shipped: a hold", shipped("guide_hold") == "1" && load({}, &t, &err) && t.size() == 2 && err.empty());
+    /* g01-apps: shipped off (its cover showed as a black box in the G01's tach); the rest still loads with it on */
+    ok("shipped: no hold", shipped("guide_hold") == "0");
+    ok("on: a hold", load({"guide_hold=1"}, &t, &err) && t.size() == 2 && err.empty());
     {
         std::vector<uint64_t> allowed;
         std::stringstream ss(shipped("scene_ids_allowed"));
@@ -154,10 +156,10 @@ int main()
         pan.slot = std::strtoull(shipped("panel_slot").c_str(), nullptr, 0);
         pan.scene_id = std::strtoull(shipped("panel_scene_id").c_str(), nullptr, 0);
         std::vector<TargetSpec> s = {map, pan};
-        ok("shipped, with the shipped scene_ids_allowed and guide_ settings: a hold from the slot table with "
+        ok("shipped, with the shipped scene_ids_allowed and guide_ settings, turned on: a hold from the slot table with "
            "0x10004f1, following guide_follows",
            std::find(allowed.begin(), allowed.end(), 0x010004f1) != allowed.end() &&
-               load_holds(HoldSettings{shipped("guide_hold"), shipped("guide_slots"), shipped("guide_scene_id"),
+               load_holds(HoldSettings{"1", shipped("guide_slots"), shipped("guide_scene_id"),
                                        shipped("guide_content_class"), shipped("guide_take_over"),
                                        shipped("guide_follows")},
                           allowed, &s, &err) &&

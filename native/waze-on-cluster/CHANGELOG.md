@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.14.41 (g01-apps): CarPlay told 1152x688 at 146x87 mm again with the safe area 400x672 at 376,0; `tex_size` 1152x688, `slot_crop` 32,208,1088,480, `map_rect` 384,32,1152,688: on the panel the picture starts 32 px down, so "G01 map" has black above the turn card. 146x91 mm still reads as ours.
+
 0.14.40 (g01-apps): CarPlay told the safe area 400x680 at 376,24, so the turn card starts 24 px down, clear of "G01 map"'s faded top edge.
 
 0.14.39 (g01-apps): CarPlay told 1152x720 at 146x91 mm (the panel's full height) with the safe area 400x704 at 376,0; `tex_size` 1152x720, `map_rect` 384,0,1152,720, `slot_crop` 32,240,1088,480 (the map slot shows what it did, 32 px more of the turn card cut off). 146x87 mm still reads as ours.

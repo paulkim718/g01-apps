@@ -230,7 +230,7 @@ function paint(w, t, art, accent) {
         }
     }
     const tf = w.titleFont || 'np_title', af = w.artistFont || 'np_artist', maxW = W - 2 * PAD_X * k - 4;
-    // the lines by their letters' ink: the artist the same INK_GAP below the title's letters as the bar's line
+    // the lines by their letters' ink: the artist half INK_GAP below the title's letters, the bar's line INK_GAP
     // below the artist's (a font's cell has room for accents and descenders the text may not use)
     const gap = Math.round(INK_GAP * k);
     let y = w.textTop !== undefined ? w.textTop : ay + A + Math.round(GAP_TITLE * k);
@@ -238,7 +238,7 @@ function paint(w, t, art, accent) {
     [[fit(t.title, tf, maxW), tf, [240, 242, 246]], [fit(t.artist, af, maxW), af, [170, 178, 190]]].forEach(([str, font, colour]) => {
         const L = lineInk(str, font);
         if (!L) return;
-        const y0 = inkBottom === null ? y + Math.round(PAD_TOP * k) : inkBottom + gap - L.top;
+        const y0 = inkBottom === null ? y + Math.round(PAD_TOP * k) : inkBottom + Math.round(gap / 2) - L.top;   // artist: half the gap
         drawLine(buf, W, H, L, Math.round(cx - L.w / 2), y0, colour, Math.round(GLOW * k));
         inkBottom = y0 + L.bottom;
     });

@@ -57,6 +57,7 @@ static bool load(const std::vector<std::string> &pairs, std::vector<TargetSpec> 
          : k == "guide_slots"    ? h.slots
          : k == "guide_scene_id" ? h.scene_id
          : k == "guide_take_over" ? h.take_over
+         : k == "guide_follows"  ? h.follows
                                   : h.content_class) = v;
     }
     TargetSpec map;
@@ -64,6 +65,13 @@ static bool load(const std::vector<std::string> &pairs, std::vector<TargetSpec> 
     map.slot = 0x100;
     map.scene_id = 0x010004f0;
     *t = {map};
+    if (h.follows.find("panel") != std::string::npos) {   /* g01-apps: the panel, for a list to follow */
+        TargetSpec pan;
+        pan.name = "panel";
+        pan.slot = 0x203;
+        pan.scene_id = 0x010004f8;
+        t->push_back(pan);
+    }
     err->clear();
     return load_holds(h, kAllowed, t, err);
 }
@@ -166,6 +174,10 @@ int main()
                err.empty());
     }
     ok("off with 0: no hold", load({"guide_hold=0"}, &t, &err) && t.size() == 1 && err.empty());
+    /* g01-apps: a list of targets to follow */
+    ok("follows a list: map,panel", load({"guide_follows=map,panel"}, &t, &err) && t.size() == 3 && err.empty() &&
+                                         t.back().follows == "map,panel");
+    ok("a list with an unknown target: off", !load({"guide_follows=map,nope"}, &t, &err) || (t.size() == 1 && !err.empty()));
 
     ok("on: a hold of 0x105 following the map, never drawn",
        load({"guide_hold=1"}, &t, &err) && t.size() == 2 && t[1].name == "guide_0x105" && t[1].slot == 0x105 &&

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.31 (g01-apps): `guide_follows` may list targets, the first shown leading; shipped `map,panel`. Following only the map slot, the hold let go whenever a theme drew the map on the panel (Cluster Themes' G01 map, KurdBimmer's map window), and BMW's CarPlay turn box showed as a black box in the tach until a restart.
+
 0.8.30 (g01-apps, temporary): the Slot Probe's p<slot> targets back (as 0.8.26), to find a full-screen slot for the panel that leaves BMW's media display in the tach alone; slot 0x203 leaves a black box there until a restart.
 
 0.8.29 (g01-apps): a layer's `cut` 0 (set when it is made): the target's cut-outs never cut it, so a box drawn over a shaped cut-out (G01 map's now playing) shows whole, its soft edges over the cluster's own pixels. The hello says `layer_cut` 1.

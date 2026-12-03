@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Robert Nisipeanu */
 #include "holds.h"
 
+#include <sstream>
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -67,8 +68,13 @@ bool load_holds(const HoldSettings &cfg, const std::vector<uint64_t> &allowed, s
     if (cfg.hold != "1")
         *warn = "guide_hold must be 0 or 1, not \"" + cfg.hold + "\": taken as 1";
     const std::string lead = cfg.follows.empty() ? "map" : cfg.follows;
-    if (std::none_of(targets->begin(), targets->end(), [&lead](const TargetSpec &t) { return t.name == lead; }))
-        return refuse(warn, "guide_hold: there is no " + lead + " target to follow (guide_follows)");
+    /* g01-apps: a list, each a target ("map,panel") */
+    {
+        std::stringstream ls(lead);
+        for (std::string n; std::getline(ls, n, ',');)
+            if (n.empty() || std::none_of(targets->begin(), targets->end(), [&n](const TargetSpec &t) { return t.name == n; }))
+                return refuse(warn, "guide_hold: there is no " + n + " target to follow (guide_follows)");
+    }
     uint64_t scene = 0, klass = 0;
     if (!number(cfg.scene_id, false, &scene) || !number(cfg.content_class, false, &klass) || klass > 0xffffffffu)
         return refuse(warn, "guide_scene_id and guide_content_class must be numbers, not \"" + cfg.scene_id +

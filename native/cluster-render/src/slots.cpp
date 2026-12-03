@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Robert Nisipeanu */
 #include "slots.h"
 
+#include <sstream>
 #include <algorithm>
 #include <cstdio>
 
@@ -290,7 +291,24 @@ void SlotManager::follow(int64_t now_ms)
         Target &t = t_[i];
         if (specs_[i].follows.empty())
             continue;
-        const int lead = index(specs_[i].follows);
+        /* g01-apps: guide_follows may list targets ("map,panel"): the first
+         * shown leads, else the first (a theme hosting the map on the panel
+         * keeps BMW's turn box hidden as the map slot does) */
+        int lead = -1;
+        {
+            std::stringstream ls(specs_[i].follows);
+            for (std::string n; std::getline(ls, n, ',');) {
+                const int k = index(n);
+                if (k < 0)
+                    continue;
+                if (lead < 0)
+                    lead = k;
+                if (t_[k].status.state == TargetState::Shown) {
+                    lead = k;
+                    break;
+                }
+            }
+        }
         const bool declined = lead >= 0 && !t_[lead].guide_hold;
         if (declined != t.declined)
             log_info("target %s: %s", specs_[i].name.c_str(),
@@ -863,7 +881,7 @@ bool SlotManager::keep(int i, int64_t now_ms)
     /* A new lock: a hold it did not take is held only while its own slot
      * is locked. */
     for (size_t j = 0; j < specs_.size(); j++)
-        if (specs_[j].follows == spec.name && !t_[j].kept)
+        if (("," + specs_[j].follows + ",").find("," + spec.name + ",") != std::string::npos && !t_[j].kept)
             t_[j].lock_hold = false;
     t.remap = t.lock_takeover = false;
     t.unmapped_ms = -1;

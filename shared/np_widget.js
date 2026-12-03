@@ -143,7 +143,8 @@ function line(buf, W, H, s, font, cx, top, colour, k) {
 /**
  * The box: w {w, h, art (the cover's side), scale (1: the sizes above), textTop (optional: the title's rectangle
  * at this y in the box, below the cover by default; G01 map leaves a gap there for BMW's own black box in the tach),
- * barTop (optional: the bar's rectangle at this y, else below the artist), barColor [r, g, b] (optional: the
+ * barTop (optional: the bar's rectangle at this y, else below the artist), barLine (the bar's thickness at
+ * scale 1, else 6), barColor [r, g, b] (optional: the
  * progress line, else accent)}.
  */
 function paint(w, t, art, accent) {
@@ -178,8 +179,8 @@ function paint(w, t, art, accent) {
     if (ab > y) y = ab + Math.round(GAP_LINE * k);
     // the progress bar on its own black rectangle
     if (w.barTop !== undefined) y = w.barTop;
-    if (t.duration > 0 && t.position !== null && t.position !== undefined && y + BAR_H * k <= H) {
-        const bh = Math.round(BAR_H * k), lh = Math.round(BAR_LINE * k);
+    if (t.duration > 0 && t.position !== null && t.position !== undefined && y + Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) * k <= H) {
+        const lh = Math.round((w.barLine || BAR_LINE) * k), bh = Math.max(Math.round(BAR_H * k), lh + Math.round(18 * k));
         const bw = Math.min(Math.round(BAR_W * k), W - 2 * PAD_X * k - 4), bx = Math.round(cx - bw / 2), by = y + ((bh - lh) >> 1);
         rect(buf, W, H, bx - 10 * k, y, bw + 20 * k, bh, 7 * k, [0, 0, 0]);
         rect(buf, W, H, bx, by, bw, lh, lh / 2, [70, 76, 86]);

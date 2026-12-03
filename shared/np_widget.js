@@ -248,11 +248,16 @@ function paint(w, t, art, accent) {
     if (t.duration > 0 && t.position !== null && t.position !== undefined && y + Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) * k <= H) {
         const lh = Math.round((w.barLine || BAR_LINE) * k), bh = Math.max(Math.round(BAR_H * k), lh + Math.round(18 * k));
         const bw = Math.min(Math.round(BAR_W * k), W - 2 * PAD_X * k - 4), bx = Math.round(cx - bw / 2), by = y + ((bh - lh) >> 1);
-        // the glow round the bar's line, then the line
-        const ink = Buffer.alloc(bw * lh, 0);
-        for (let yy = 0; yy < lh; yy++) for (let xx = 0; xx < bw; xx++)
-            ink[yy * bw + xx] = Math.round(255 * Math.max(0, Math.min(1, 0.5 - outside(xx + 0.5, yy + 0.5, 0, 0, bw, lh, lh / 2))));
-        glow(buf, W, H, ink, bw, lh, bx, by, Math.round(GLOW * k));
+        // the glow round the bar's line, the same width all round (by distance: a blur thins it at the round
+        // ends), then the line
+        const g = Math.round(GLOW * k);
+        for (let yy = Math.max(0, by - g); yy < Math.min(H, by + lh + g); yy++) {
+            for (let xx = Math.max(0, bx - g); xx < Math.min(W, bx + bw + g); xx++) {
+                const dd = outside(xx + 0.5, yy + 0.5, bx, by, bw, lh, lh / 2);
+                const v = dd <= 0 ? 0.95 : 0.95 * Math.pow(Math.max(0, 1 - dd / g), 1.6);
+                if (v > 0.004) over(buf, (yy * W + xx) * 4, [0, 0, 0], v);
+            }
+        }
         rect(buf, W, H, bx, by, bw, lh, lh / 2, [70, 76, 86]);
         const f = Math.max(0, Math.min(1, t.position / t.duration));
         if (f > 0) rect(buf, W, H, bx, by, Math.max(lh, bw * f), lh, lh / 2, w.barColor || accent || [64, 170, 255]);

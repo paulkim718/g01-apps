@@ -1217,6 +1217,7 @@ class HudApp {
         this._layerRefs().forEach((r) => r.c.drop(r.ref));
         (this.cuts || []).forEach((k) => k.c.cutout(this.target, null, k.id));   // g01-apps: the map window's cut-outs
         this.cuts = [];
+        if (this.mapSlotHold) { this.mapSlotHold.c.drop(this.mapSlotHold.ref); this.mapSlotHold = null; }
         this.cutMask = null;
         this.placed = [];
         this.widgets.clear();
@@ -1727,6 +1728,13 @@ class HudApp {
         const id = 10 + this.cuts.length;
         c.cutout(this.target, { x: w.x + off.x, y: w.y + off.y, w: w.w, h: w.h }, id, m.ref);
         this.cuts.push({ c, id });
+        // g01-apps: keep the map slot (0x100) ours while the map is on the panel, with one clear 16 px layer: given
+        // back, BMW's own content in it (0x1000300) came back in front, a black box in the tach until a restart
+        if (!this.mapSlotHold && w.holdMapSlot !== false) {
+            const ref = c.image({ target: 'map', klass: 'content', z: 0, x: 0, y: 0, w: 16, h: 16, iw: 16, ih: 16 });
+            if (ref) { c.pixels(ref, null, Buffer.alloc(16 * 16 * 4)); this.mapSlotHold = { c, ref }; }
+            else this.log.warn('map window: the map slot could not be kept (no layer on the map target)');
+        }
         this.cutMask = m;
         // the now-playing boxes paint again, into the mask too
         this.widgets.forEach((x) => { if (x.w.type === 'nowplaying') x.last = null; });

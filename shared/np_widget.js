@@ -25,7 +25,8 @@ const GAP_TITLE = 16;     // below the cover's halo: the title's rectangle
 const GAP_LINE = 6;       // between the rectangles of the title, the artist and the bar
 const PAD_X = 12, PAD_TOP = 5, PAD_BOTTOM = 3;          // round a line of text, its black rectangle
 const BAR_W = 200, BAR_H = 24, BAR_LINE = 6;            // the progress bar: its rectangle and its line
-const GLOW = 22;          // px of black glow round the text and the bar, fading to clear
+const GLOW = 22;
+const INK_GAP = 14;        // between the title's letters, the artist's and the bar's line          // px of black glow round the text and the bar, fading to clear
 const RETRY_MS = 5000;    // a cover that would not read or decode is tried again after this
 
 /** The track playing: one subscription, started on first use, shared by every widget of the app. */
@@ -172,6 +173,32 @@ function line(buf, W, H, s, font, cx, top, colour, k) {
  * The widget's pixels (w.w x w.h RGBA) for track t (or null: all see-through). art: the cover's pixels or
  * null; theme colours: accent for the bar's played part.
  */
+/** A line's letters: its mask (w x h, the font's cell) and the rows its ink spans (top, bottom: last + 1); null: none. */
+function lineInk(str, font) {
+    if (!str) return null;
+    const w = Math.ceil(textRaster.measure(str, font, 0)), h = textRaster.loadFont(font).metrics.cellHeight;
+    if (!(w > 0)) return null;
+    const m = textRaster.mask(w, h, str, { font });
+    let top = -1, bottom = 0;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (m[y * w + x] > 40) { if (top < 0) top = y; bottom = y + 1; break; }
+        }
+    }
+    return top < 0 ? null : { m, w, h, top, bottom };
+}
+
+/** A line's glow and letters, its cell's top-left at x0, y0. */
+function drawLine(buf, W, H, L, x0, y0, colour, g) {
+    glow(buf, W, H, L.m, L.w, L.h, x0, y0, g);
+    for (let yy = 0; yy < L.h; yy++) {
+        for (let xx = 0; xx < L.w; xx++) {
+            const a = L.m[yy * L.w + xx] / 255, X = x0 + xx, Y = y0 + yy;
+            if (a > 0 && X >= 0 && X < W && Y >= 0 && Y < H) over(buf, (Y * W + X) * 4, colour, a);
+        }
+    }
+}
+
 /**
  * The box: w {w, h, art (the cover's side), scale (1: the sizes above), textTop (optional: the title's rectangle
  * at this y in the box, below the cover by default; G01 map leaves a gap there for BMW's own black box in the tach),
@@ -203,12 +230,19 @@ function paint(w, t, art, accent) {
         }
     }
     const tf = w.titleFont || 'np_title', af = w.artistFont || 'np_artist', maxW = W - 2 * PAD_X * k - 4;
-    // each rectangle below the last, from the fonts' own line heights, so none covers another
+    // the lines by their letters' ink: the artist the same INK_GAP below the title's letters as the bar's line
+    // below the artist's (a font's cell has room for accents and descenders the text may not use)
+    const gap = Math.round(INK_GAP * k);
     let y = w.textTop !== undefined ? w.textTop : ay + A + Math.round(GAP_TITLE * k);
-    const tb = line(buf, W, H, fit(t.title, tf, maxW), tf, cx, y, [240, 242, 246], k);
-    if (tb > y) y = tb + Math.round(GAP_LINE * k);
-    const ab = line(buf, W, H, fit(t.artist, af, maxW), af, cx, y, [170, 178, 190], k);
-    if (ab > y) y = ab + Math.round(GAP_LINE * k);
+    let inkBottom = null;   // the last line's lowest letter pixel
+    [[fit(t.title, tf, maxW), tf, [240, 242, 246]], [fit(t.artist, af, maxW), af, [170, 178, 190]]].forEach(([str, font, colour]) => {
+        const L = lineInk(str, font);
+        if (!L) return;
+        const y0 = inkBottom === null ? y + Math.round(PAD_TOP * k) : inkBottom + gap - L.top;
+        drawLine(buf, W, H, L, Math.round(cx - L.w / 2), y0, colour, Math.round(GLOW * k));
+        inkBottom = y0 + L.bottom;
+    });
+    if (inkBottom !== null) y = inkBottom + gap - Math.round(((Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) - (w.barLine || BAR_LINE)) * k) / 2);
     // the progress bar on its own black rectangle
     if (w.barTop !== undefined) y = w.barTop;
     if (t.duration > 0 && t.position !== null && t.position !== undefined && y + Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) * k <= H) {

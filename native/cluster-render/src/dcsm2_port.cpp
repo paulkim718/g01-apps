@@ -540,17 +540,6 @@ std::string Dcsm2Port::status_text(int64_t now_ms) const
         std::snprintf(b, sizeof b, "last slot table %lld s ago\n", (long long)((now_ms - table_ms_) / 1000));
         s += b;
     }
-    // SLOT PROBE (g01-apps, temporary: remove with apps/slot_probe): every row of the KOMBI's last slot table,
-    // one line each, for the Slot Probe app (it asks with op status) and status.txt.
-    static const char *const kSlotStatus[] = {"disabled", "available", "occupied"};
-    static const char *const kMapStatus[] = {"unmapped", "foreground", "background", "invisible"};
-    for (const SlotInfo &r : table_) {
-        std::snprintf(b, sizeof b, "dcsm: slot 0x%llx %s content 0x%llx class %u %s\n", (unsigned long long)r.slot,
-                      r.status < 3 ? kSlotStatus[r.status] : "?", (unsigned long long)r.content, r.klass,
-                      r.map_status < 4 ? kMapStatus[r.map_status] : "?");
-        s += b;
-    }
-    // END SLOT PROBE
     return s;
 }
 
@@ -563,11 +552,6 @@ std::string Dcsm2Port::status_state() const
     std::snprintf(b, sizeof b, "|%llu,%llu,%llu,%llu|%d\n", (unsigned long long)total_.fetch,
                   (unsigned long long)total_.map, (unsigned long long)total_.undecoded,
                   (unsigned long long)total_.replies, table_ms_ >= 0 ? 1 : 0);
-    // SLOT PROBE (g01-apps, temporary): the table's rows, so status.txt is written again when one changes
-    for (const SlotInfo &r : table_)
-        s += "|" + std::to_string(r.slot) + ":" + std::to_string(r.status) + ":" + std::to_string(r.content) + ":" +
-             std::to_string(r.map_status);
-    // END SLOT PROBE
     return s + b;
 }
 

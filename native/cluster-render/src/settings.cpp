@@ -188,21 +188,6 @@ void define_keys(cld::Config *cfg)
     cfg->define("panel_size", "1920x720");
     cfg->define("panel_linger_ms", "3000");
     cfg->define("panel_take_over_stock", "0");
-    // SLOT PROBE (g01-apps, temporary: remove with apps/slot_probe): target p<slot> for each slot the G01's
-    // KOMBI reports, 1920x720, scene 0x010004f8 (the panel's, known to the KOMBI; never the guide hold's); BMW's slots in use taken over while up.
-    // Not 0x103 or 0x105: guide_slots = auto refuses a target in either. 0x100, 0x203 and 0x323 are map,
-    // panel and hud. cluster-render.conf lists them in targets.
-    for (const char *s : {"101", "102", "104", "111", "200", "201", "202", "220", "250", "300", "301", "302", "311", "321", "322", "330", "331", "332", "350", "351", "352", "361", "371", "372", "373"}) {
-        const std::string n = std::string("p") + s;
-        const bool bmw = std::string("101 102 200 250").find(s) != std::string::npos;
-        cfg->define((n + "_slot").c_str(), ("0x" + std::string(s)).c_str());
-        cfg->define((n + "_content_class").c_str(), "0");
-        cfg->define((n + "_scene_id").c_str(), "0x010004f8");
-        cfg->define((n + "_size").c_str(), "1920x720");
-        cfg->define((n + "_linger_ms").c_str(), "0");
-        cfg->define((n + "_take_over_stock").c_str(), bmw ? "1" : "0");
-    }
-    // END SLOT PROBE
     cfg->define("hud_linger_ms", "3000");
     cfg->define("hud_take_over_stock", "0");
     /* the stock pop-up slots each target gives way to, and how long after */

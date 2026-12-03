@@ -153,15 +153,16 @@ var SHIPPED = {
  * (176 px, 0.14.35, let a big card's bottom show); Cluster Themes' "G01 map"
  * layout shows all of it on the panel at x 384-1536 (map_rect), its window's
  * points at x 389 and 1531 included. 1152 and 688 are multiples of 16. */
-/* g01-apps (0.14.39): 1152x720 at 146x91 mm, the panel's full height for
- * "G01 map" (map_rect 384,0,1152,720); the slot's part at 32,240. */
-var RES_DEFAULT = { w: 1152, h: 720, mmw: 146, mmh: 91 };
+/* g01-apps (0.14.41): 1152x688 at 146x87 mm again, placed 32 px down on the
+ * panel (map_rect 384,32,1152,688) so "G01 map" has black above the turn card
+ * and still reaches the screen's bottom (0.14.39-0.14.40: 1152x720 at 146x91). */
+var RES_DEFAULT = { w: 1152, h: 688, mmw: 146, mmh: 87 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
  * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
  * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
  * 138x61 mm, are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 87], [138, 87], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 91], [138, 87], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
@@ -176,7 +177,7 @@ var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 87], [138, 87], [138, 8
 /* g01-apps: 400 wide at 376, centred in the picture (the cluster's middle in
  * Cluster Themes' "G01 map"): the turn card and the arrival-time bar are about
  * as wide as the safe area, so they fit the map's top and bottom columns. */
-var SAFE_DEFAULT = { x: 376, y: 24, w: 400, h: 680 };   /* from 24 px down (the turn card clear of the map's top edge) to 16 px above the bottom */
+var SAFE_DEFAULT = { x: 376, y: 0, w: 400, h: 672 };   /* to 16 px above the bottom */
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

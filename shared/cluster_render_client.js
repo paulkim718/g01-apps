@@ -118,6 +118,7 @@ class ClusterRender extends EventEmitter {
         this.closed = true;
         this.backoff = 0;
         this.timer = null;
+        this.cutouts = new Map();   /* this app's cut-outs: target and id -> message (cutout()) */
         this.layers = new Map();     /* ref -> { kind, opts, uniforms, parts, binds, anims, image, dirty, whole } */
         this.nextRef = 1;
         this.pendingFrames = new Map();   /* ref -> frame message waiting for the socket */
@@ -210,8 +211,12 @@ class ClusterRender extends EventEmitter {
         if (ev.ev === 'hello') {
             this.backend = ev.backend;
             this.targets = ev.targets;
+            this.cuts = ev.cutout === 1;   /* takes cut-outs */
+            this.cutMasks = ev.cutout_mask === 1;   /* takes a cut-out's mask (g01-apps cluster-render 0.8.27) */
             this.ready = true;
             this.backoff = 0;
+            /* after the assets, which went at connect */
+            this.cutouts.forEach((m) => { if (this._cutOk(m)) this._send(m); });
             this._pump();
             this.emit('ready');
         } else if (ev.ev === 'layer') {
@@ -535,6 +540,31 @@ class ClusterRender extends EventEmitter {
     }
 
     status() { this._send({ op: 'status' }); }
+
+    /* A window through every layer on target, every app's (cluster-render
+     * PROTOCOL.md "Cut-outs"): r {x, y, w, h} in target pixels, or null to
+     * close it; id (0-255) is which of this app's. mask, an asset ref on
+     * target, shapes it: cut where its red is one half or more ("Masked
+     * cut-outs"), sent only to a service whose hello has cutout_mask 1. Kept
+     * and sent again after a reconnect. */
+    cutout(target, r, id, mask) {
+        id = id || 0;
+        const m = { op: 'cutout', target: target, id: id };
+        if (r && r.w > 0 && r.h > 0) {
+            Object.assign(m, { x: r.x, y: r.y, w: r.w, h: r.h });
+            if (mask) m.mask = mask;
+            this.cutouts.set(target + ' ' + id, m);
+        } else {
+            this.cutouts.delete(target + ' ' + id);
+        }
+        if (this.ready && this._cutOk(m)) this._send(m);
+    }
+
+    /* Whether the service takes m: cut-outs, and a mask only with cutout_mask. */
+    _cutOk(m) { return this.cuts && (!m.mask || this.cutMasks); }
+
+    /* Whether a masked cut-out would be taken now. */
+    get canMaskCut() { return !!(this.ready && this.cuts && this.cutMasks); }
 }
 
 module.exports = { ClusterRender, DEFAULT_PATH };

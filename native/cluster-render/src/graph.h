@@ -735,11 +735,16 @@ public:
      * buffer, and every quad skips marked pixels, a mesh part by the stencil
      * alone; each 2D pass after the first begins by setting the depth over the
      * scene to the far plane's. Empty rects: none. False where it was
-     * refused. */
-    virtual bool cutout(int effect, const std::vector<Rect> &rects)
+     * refused. masks (g01-apps), one a rect or none: a buffer the rect's
+     * quad samples as u_mask, drawn by mask_effect, which discards where the
+     * mask is under one half, so the cut-out has the mask's shape inside
+     * its rect; 0: the whole rect, by effect. */
+    virtual bool cutout(int effect, const std::vector<Rect> &rects, int mask_effect, const std::vector<int> &masks)
     {
         (void)effect;
         (void)rects;
+        (void)mask_effect;
+        (void)masks;
         return false;
     }
 

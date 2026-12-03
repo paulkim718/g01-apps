@@ -2,7 +2,7 @@
   "id": "cluster_themes",
   "title": "Cluster Themes",
   "description": "Redraws the instrument cluster: GT3 race dash, M-style, Sport, Minimal, Roadster, Track, Drag, Rally, Retro 80s, Cruise or Dyno (BMW-coloured readout tiles), with shift lights, boost, temps, tyres, a G-meter and a 0-60 timer",
-  "version": "0.13.27",
+  "version": "0.13.28",
   "vendor": "custom",
   "loggingId": "OAC1",
   "iconGlyph": "CLU",
@@ -116,6 +116,10 @@
           "G01 map (map shaped to BMW's gauges)"
         ],
         [
+          "ruler",
+          "Ruler (full screen, for photos)"
+        ],
+        [
           "m",
           "M"
         ],
@@ -166,10 +170,6 @@
         [
           "hoodcal",
           "Hood calibration"
-        ],
-        [
-          "ruler",
-          "Ruler (full screen)"
         ]
       ]
     },
@@ -196,6 +196,10 @@
         [
           "g01map",
           "G01 map (map shaped to BMW's gauges)"
+        ],
+        [
+          "ruler",
+          "Ruler (full screen, for photos)"
         ],
         [
           "m",
@@ -258,6 +262,10 @@
           "G01 map (map shaped to BMW's gauges)"
         ],
         [
+          "ruler",
+          "Ruler (full screen, for photos)"
+        ],
+        [
           "m",
           "M"
         ],
@@ -316,6 +324,10 @@
         [
           "g01map",
           "G01 map (map shaped to BMW's gauges)"
+        ],
+        [
+          "ruler",
+          "Ruler (full screen, for photos)"
         ],
         [
           "m",

@@ -949,6 +949,7 @@ void Server::on_json(Client &c, const std::string &body, int64_t now_ms)
                                  {"scene_anim", comp_->sequences() ? "1" : "0"},
                                  {"over_order", "1"},
                                  {"cutout", comp_->cutouts() ? "1" : "0"},
+                                 {"cutout_mask", comp_->cutouts() ? "1" : "0"},   /* g01-apps */
 #ifdef __linux__
                                  {"shm_frames", "1"},
                                  {"bin_slot", "1"},
@@ -1379,12 +1380,27 @@ void Server::op_cutout(Client &c, const cr::Json &j)
     r.w = std::min((uint32_t)w, spec.width - (uint32_t)r.x);
     r.h = std::min((uint32_t)h, spec.height - (uint32_t)r.y);
     const bool on = r.w && r.h;
-    if (!comp_->cutout(c.id, target, (uint32_t)id, on ? &r : nullptr, &err)) {
+    /* g01-apps: "mask", the client's asset shaping the cut-out */
+    uint32_t mask = 0;
+    double m = 0;
+    if (!num(j, "mask", 0, 4294967295.0, &m, &err)) {
         error(c, "cutout", 0, err);
         return;
     }
-    log_info("client %llu (%s): target %s cut-out %u %s", (unsigned long long)c.id, c.app.c_str(), spec.name.c_str(),
-             (unsigned)id,
+    if (m) {
+        auto a = c.assets.find((uint32_t)m);
+        if (a == c.assets.end()) {
+            error(c, "cutout", 0, "no such asset");
+            return;
+        }
+        mask = a->second;
+    }
+    if (!comp_->cutout(c.id, target, (uint32_t)id, on ? &r : nullptr, &err, mask)) {
+        error(c, "cutout", 0, err);
+        return;
+    }
+    log_info("client %llu (%s): target %s cut-out %u%s %s", (unsigned long long)c.id, c.app.c_str(),
+             spec.name.c_str(), (unsigned)id, mask ? " masked" : "",
              on ? (std::to_string(r.x) + "," + std::to_string(r.y) + " " + std::to_string(r.w) + "x" +
                    std::to_string(r.h)).c_str()
                 : "off");

@@ -343,11 +343,12 @@ class ClusterRender extends EventEmitter {
             this.texts = ev.text === 1;   /* takes fonts and text layers (font(), text()) */
             this.overOrder = ev.over_order === 1;   /* takes a scene's over_order */
             this.cuts = ev.cutout === 1;   /* takes cut-outs (cutout()) */
+            this.cutMasks = ev.cutout_mask === 1;   /* g01-apps: takes a cut-out's mask */
             this.ready = true;
             this.backoff = 0;
             /* after the layers, which went at connect */
             if (this.hostLayers) this.layerHosts.forEach((h) => this._send(h.msg));
-            if (this.cuts) this.cutouts.forEach((m) => this._send(m));
+            if (this.cuts) this.cutouts.forEach((m) => { if (!m.mask || this.cutMasks) this._send(m); });
             if (this.canvases || this.texts) this._replay(true);
             this._pump();
             this.emit('ready');
@@ -741,17 +742,21 @@ class ClusterRender extends EventEmitter {
      * "Cut-outs"): r {x, y, w, h} in target pixels, or null to close it; id
      * (0-255, default 0) is which of this app's cut-outs there. Kept, and
      * sent to a service whose hello has cutout 1, now or once one is
-     * connected. */
-    cutout(target, r, id) {
+     * connected. g01-apps: mask, an asset ref on target (an r8 one, say),
+     * shapes it: cut where its red is one half or more, stretched over r;
+     * sent only to a service whose hello has cutout_mask 1 (an older one
+     * would cut the whole rect). */
+    cutout(target, r, id, mask) {
         id = id || 0;
         const m = { op: 'cutout', target: target, id: id };
         if (r && r.w > 0 && r.h > 0) {
             Object.assign(m, { x: r.x, y: r.y, w: r.w, h: r.h });
+            if (mask) m.mask = mask;
             this.cutouts.set(target + ' ' + id, m);
         } else {
             this.cutouts.delete(target + ' ' + id);
         }
-        if (this.ready && this.cuts) this._send(m);
+        if (this.ready && this.cuts && (!m.mask || this.cutMasks)) this._send(m);
     }
 
     _hostMsg(m, opts) {

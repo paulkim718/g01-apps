@@ -1215,6 +1215,9 @@ class HudApp {
     _rebuildInner() {
         if (!this.client.ready) return; // the 'ready' handler calls us again
         this._layerRefs().forEach((r) => r.c.drop(r.ref));
+        (this.cuts || []).forEach((k) => k.c.cutout(this.target, null, k.id));   // g01-apps: the map window's cut-outs
+        this.cuts = [];
+        this.cutMask = null;
         this.placed = [];
         this.widgets.clear();
         this.sheets = [];
@@ -1395,6 +1398,7 @@ class HudApp {
 
     /** A widget: on its own layer (sheet null: an effect, or an image widget with "own": true), or a member of a sheet. */
     _create(w, sheet) {
+        if (!sheet && w.type === 'mapmask' && w.mode === 'cut') { this._mapCut(w); return; }   // g01-apps: no layer
         let ref, c;
         if (sheet) { ref = sheet.ref; c = sheet.c; }
         else {
@@ -1402,11 +1406,6 @@ class HudApp {
             const base = { target: this.target, klass: w.class || 'content', z: w.z || 0, x: w.x, y: w.y, w: w.w, h: w.h };
             if (IMAGE_TYPES[w.type]) ref = c.image(Object.assign({ iw: w.w, ih: w.h }, base));
             else {
-                // g01-apps: a map window's cut erases what is under it (the map) to see-through outside the outline
-                if (w.type === 'mapmask' && w.mode === 'cut') {
-                    Object.assign(base, { blend: 'alpha', blend_src: 'zero', blend_dst: 'one_minus_src_alpha',
-                        blend_src_alpha: 'zero', blend_dst_alpha: 'one_minus_src_alpha' });
-                }
                 ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
             }
             if (!ref) { this.log.warn('widget "' + w.id + '": layer refused'); return; }
@@ -1694,6 +1693,78 @@ class HudApp {
         x.c.uniform(x.ref, 'u_fade', [isNum(w.fade) ? w.fade : 34]);
     }
 
+    /**
+     * g01-apps: a "mapmask" widget with "mode" cut: a cut-out of the widget's rect shaped by its outline (cluster-render
+     * 0.8.27 masked cut-outs), while "holeWhen" is on. No layer of any app draws outside the outline there, so BMW's
+     * own gauges show (the panel's layers draw straight over the cluster's own: erasing to clear showed black). The
+     * now-playing box is never cut where it paints (_npKeep). The mask: the outline's distance picture, cut where >= 128.
+     */
+    _mapCut(w) {
+        const on = w.holeWhen === true || (w.holeWhen && this.setting(w.holeWhen) === true);
+        if (!on) return;
+        const c = this._clientAt(this._connOf(w)), ci = this._connOf(w);
+        if (c.ready && !c.canMaskCut) {
+            this.log.warn('widget "' + w.id + '": this cluster-render takes no shaped cut-out (0.8.27 or later does); ' +
+                'the map stays a rectangle');
+            return;
+        }
+        if (!mapMask) mapMask = require('./mapmask');
+        this.masks = this.masks || new Map();
+        const key = ci + ':cut:' + JSON.stringify([w.poly, w.x, w.y, w.w, w.h]);
+        let m = this.masks.get(key);
+        if (!m) {
+            const d = mapMask.build(w.poly, { x: w.x, y: w.y, w: w.w, h: w.h }, 2, 48);
+            const ref = c.asset({ target: this.target, format: 'r8', w: d.w, h: d.h, sampling: 'bilinear' });
+            if (!ref) { this.log.warn('widget "' + w.id + '": cut-out mask refused (' + d.w + 'x' + d.h + ')'); return; }
+            m = { c, ref, base: d.buf, w: d.w, h: d.h, scale: 2, x: w.x, y: w.y };
+            this.masks.set(key, m);
+        }
+        c.pixels(m.ref, null, Buffer.from(m.base));   // the outline alone; the now-playing box is added as it paints
+        m.np = new Map();
+        const off = this._offset();
+        const id = 10 + this.cuts.length;
+        c.cutout(this.target, { x: w.x + off.x, y: w.y + off.y, w: w.w, h: w.h }, id, m.ref);
+        this.cuts.push({ c, id });
+        this.cutMask = m;
+        // the now-playing boxes paint again, into the mask too
+        this.widgets.forEach((x) => { if (x.w.type === 'nowplaying') x.last = null; });
+        this.log.info('map window: see-through outside its outline (cut-out ' + id + ')');
+    }
+
+    /**
+     * g01-apps: a now-playing box's painted pixels (buf, its w x h RGBA) are never cut by the map window's cut-out:
+     * the mask under the box is the outline's, and 0 (kept) where the box paints (alpha >= half). Elsewhere in the
+     * box BMW's own cluster shows outside the outline, as round it.
+     */
+    _npKeep(x, buf) {
+        const m = this.cutMask;
+        if (!m) return;
+        const w = x.w, s = m.scale;
+        const i0 = Math.max(0, Math.floor((w.x - m.x) / s)), j0 = Math.max(0, Math.floor((w.y - m.y) / s));
+        const i1 = Math.min(m.w, Math.ceil((w.x + w.w - m.x) / s)), j1 = Math.min(m.h, Math.ceil((w.y + w.h - m.y) / s));
+        if (i1 <= i0 || j1 <= j0) return;
+        const rw = i1 - i0, rh = j1 - j0, out = Buffer.alloc(rw * rh);
+        for (let j = 0; j < rh; j++) {
+            for (let i = 0; i < rw; i++) {
+                let v = m.base[(j0 + j) * m.w + i0 + i];
+                // the box's pixels under this texel (s x s of them), any painted
+                for (let dy = 0; dy < s && v; dy++) {
+                    const py = (j0 + j) * s + dy + m.y - w.y;
+                    if (py < 0 || py >= w.h) continue;
+                    for (let dx = 0; dx < s; dx++) {
+                        const px = (i0 + i) * s + dx + m.x - w.x;
+                        if (px >= 0 && px < w.w && buf[(py * w.w + px) * 4 + 3] >= 128) { v = 0; break; }
+                    }
+                }
+                out[j * rw + i] = v;
+            }
+        }
+        const was = m.np.get(w.id);
+        if (was && was.equals(out)) return;
+        m.np.set(w.id, out);
+        m.c.pixels(m.ref, [{ x: i0, y: j0, w: rw, h: rh }], out);
+    }
+
     _tiles(w) {
         return (Array.isArray(w.tiles) ? w.tiles : []).filter((b) => b && isNum(b.x) && isNum(b.y) && isNum(b.w) && isNum(b.h)
             && !(b.toggle && !this._toggleOn(b.toggle))).slice(0, TILE_MAX);
@@ -1777,12 +1848,14 @@ class HudApp {
             const t = this.tracks ? this.tracks.track() : null;
             let pos = t ? t.position : null;
             if (t && pos !== null && pos !== undefined && t.playing && t.positionAt) pos = Math.min(t.duration || Infinity, pos + (now - t.positionAt));
-            const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover) : null;
+            const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover, this.log) : null;
             const bar = t && t.duration > 0 && pos !== null && pos !== undefined ? Math.round(200 * pos / t.duration) : -1;
-            const key = t ? [t.title, t.artist, x.cover.key || '', bar].join('|') : '';
+            const key = t ? [t.title, t.artist, x.cover.key || '', art ? 1 : 0, bar].join('|') : '';
             if (!force && key === x.last) return;
             x.last = key;
-            this._blitDiff(x, npWidget.paint(w, t ? Object.assign({}, t, { position: pos }) : null, art, color(this.theme, 'accent').slice(0, 3)));
+            const px = npWidget.paint(w, t ? Object.assign({}, t, { position: pos }) : null, art, color(this.theme, 'accent').slice(0, 3));
+            this._blitDiff(x, px);
+            this._npKeep(x, px);
             return;
         }
         if (w.type === 'atext') {

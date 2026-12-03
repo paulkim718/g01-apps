@@ -380,6 +380,14 @@ async function main() {
         await until(() => et.refused.length === r0 + 3, 2000) &&
         et.refused[r0].indexOf('id must be a number from 0 to 255') >= 0 &&
         et.refused[r0 + 1].indexOf('id is a whole number') >= 0 && et.refused[r0 + 2].indexOf('unknown target') >= 0);
+    {
+        const n0 = cutSent().length;
+        thm.cutout('panel', { x: 384, y: 0, w: 1152, h: 688 }, 2, 7);
+        ok('cut-out: a masked one waits for a hello with cutout_mask', cutSent().length === n0 && thm.cutouts.has('panel 2'));
+        thm._event({ ev: 'hello', proto: 1, backend: 'id7', targets: 'map:1088x480,panel:1920x720', cutout: 1, cutout_mask: 1 });
+        ok('cut-out: and goes with its mask after one', cutSent().some((m, k) => k >= n0 && m.id === 2 && m.mask === 7));
+        thm.cutout('panel', null, 2);
+    }
     thm.close();
     ok('layer host: the theme closed: the map not hosted', await until(() => hosted[hosted.length - 1] === 'map:-', 2000));
 

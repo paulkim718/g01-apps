@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.27 (g01-apps): masked cut-outs. A `cutout` may carry `mask`, one of the client's 2D assets on the target: it cuts only where the mask's red is one half or more, so a layer shaped like the G01 map lets BMW's gauges show around it (the panel's layers draw straight over the cluster's own, so drawing clear there showed black). The hello says `cutout_mask` 1; the client sends a masked cut-out only then.
+
 0.8.26 (g01-apps), SLOT PROBE, temporary: the slot table in the status again, and a target p<slot> for each slot the G01 reports (25, 1920x720, scene 0x010004f8, the panel's, as the app never shows both; BMW's 0x101, 0x102, 0x200 and 0x250 taken over while up), for the Slot Probe app. None in 0x103 or 0x105 and none with 0x010004f1, so the guide hold stays on. (Rebuilt: the first build of 0.8.26 clashed with 0.8.25's when saving.)
 
 0.8.25 (g01-apps): the Slot Probe is gone (every SLOT PROBE part of 0.8.23 and 0.8.24 removed, `targets = map,panel,hud` again). Its targets shared guide_scene_id 0x010004f1 and one had slot 0x103, so the guide hold stayed off and BMW's turn box showed; it works again.

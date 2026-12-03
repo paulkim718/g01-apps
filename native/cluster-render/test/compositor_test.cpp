@@ -1273,6 +1273,69 @@ static void cutouts()
        !r8.comp->cutout(1, r8.panel, 0, &pop, &err) && err == "this display can't cut layers");
 }
 
+static const FakeBuffer *buffer_of(FakeGraph *g, int handle);
+
+/* g01-apps: a cut-out shaped by a mask asset. */
+static void cutouts_masked()
+{
+    Rig r;
+    std::string err;
+    const Rect map = R(384, 0, 1152, 688), lamps = R(0, 0, 1920, 40);
+    AssetParams ap;
+    ap.format = TexFormat::R8;
+    ap.w = 576;
+    ap.h = 344;
+    ap.sampler.sampling = Sampling::Bilinear;
+    const uint32_t mask = r.comp->add_asset(1, r.panel, ap, &err);
+    AssetParams cube = ap;
+    cube.w = cube.h = 16;
+    cube.cube = true;
+    const uint32_t cm = r.comp->add_asset(1, r.panel, cube, &err);
+    const uint32_t elsewhere = r.comp->add_asset(1, r.map, ap, &err);
+    const uint32_t others = r.comp->add_asset(2, r.panel, ap, &err);
+    r.comp->add_effect(1, r.panel, params(Klass::Overlay, R(0, 0, 8, 8)), "", kFill, 0, r.now, &err);
+    ok("masked: an unknown mask is refused", !r.comp->cutout(1, r.panel, 0, &map, &err, 9999) && err == "no such asset");
+    ok("  another client's", !r.comp->cutout(1, r.panel, 0, &map, &err, others));
+    ok("  one on another target", !r.comp->cutout(1, r.panel, 0, &map, &err, elsewhere));
+    ok("  a cube", !cm || !r.comp->cutout(1, r.panel, 0, &map, &err, cm));
+    ok("a masked cut-out is kept", r.comp->cutout(1, r.panel, 0, &map, &err, mask));
+    ok("with a plain one", r.comp->cutout(1, r.panel, 1, &lamps, &err));
+    r.step(10);
+    FakeGraph *g = r.g("panel");
+    ok("its mask has no pixels yet: only the plain one cuts", cuts_are(g, {lamps}));
+    std::vector<uint8_t> px(576 * 344, 255);
+    r.comp->asset(1, mask)->update({}, px.data(), px.size(), &err);
+    r.step(10);
+    r.step(10);
+    bool masked = false;
+    if (g)
+        for (size_t i = 0; i < g->shown.cuts.size() && i < g->shown.cut_masks.size(); i++)
+            if (g->shown.cuts[i].x == map.x && g->shown.cuts[i].w == map.w)
+                masked = g->shown.cut_masks[i] != 0 && buffer_of(g, g->shown.cut_masks[i]);
+    ok("written, it cuts by its texture", cuts_are(g, {map, lamps}) && masked && g->shown.cut_mask_fx != 0);
+    std::vector<uint8_t> half(64 * 8, 0);
+    r.comp->asset(1, mask)->update({crk::PixelRect{0, 0, 64, 8}}, half.data(), half.size(), &err);
+    bool all = true;
+    for (int k = 0; k < 4; k++) {
+        r.step(10);
+        all = all && cuts_are(g, {map, lamps});
+    }
+    ok("a rewrite of its mask keeps it cutting all along", all);
+    ok("its mask can't go while it cuts",
+       !r.comp->remove_asset(1, mask, &err) && err == "asset in use: a cut-out's mask");
+    ok("off, it goes", r.comp->cutout(1, r.panel, 0, nullptr, &err) && r.comp->remove_asset(1, mask, &err));
+    r.step(10);
+    ok("leaving the plain one", cuts_are(g, {lamps}));
+    const uint32_t m2 = r.comp->add_asset(1, r.panel, ap, &err);
+    r.comp->asset(1, m2)->update({}, px.data(), px.size(), &err);
+    r.step(10);
+    r.step(10);
+    ok("a mask written before its cut-out cuts at once",
+       r.comp->cutout(1, r.panel, 0, &map, &err, m2) && (r.step(10), cuts_are(g, {map, lamps})));
+    r.comp->remove_owner(1);
+    r.comp->remove_owner(2);
+}
+
 /* Cut-outs are kept across the target's scenes. */
 static void cutouts_republished()
 {
@@ -4055,6 +4118,7 @@ int main()
     republish_keeps_content();
     effects();
     cutouts();
+    cutouts_masked();
     cutouts_republished();
     limits();
     layer_limits();

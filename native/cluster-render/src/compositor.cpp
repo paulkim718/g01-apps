@@ -34,6 +34,18 @@ precision mediump float;
 void main() {
     gl_FragColor = vec4(0.0);
 })";
+/* g01-apps: a masked cut-out's quad: no colour, and nothing (so no depth)
+ * where its mask is under one half, so the layers draw there; the cut-out
+ * is where the mask is one half or more. */
+const char *const kCutMaskFragmentShader = R"(#version 100
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_mask;
+void main() {
+    if (texture2D(u_mask, v_uv).r < 0.5)
+        discard;
+    gl_FragColor = vec4(0.0);
+})";
 }  // namespace
 
 std::vector<int> plan_passes(const std::vector<bool> &views)
@@ -1198,6 +1210,12 @@ bool Compositor::remove_asset(uint64_t owner, uint32_t id, std::string *err)
         *err = "asset in use";
         return false;
     }
+    for (const Target &tg : targets_)
+        for (const auto &kv : tg.cut_masks)
+            if (kv.second == id) {
+                *err = "asset in use: a cut-out's mask";
+                return false;
+            }
     for (const auto &kv : fonts_)
         if (kv.second.asset == id) {
             *err = "asset in use: a font draws from it";
@@ -1892,7 +1910,7 @@ void Compositor::remove(uint64_t owner, uint32_t id)
         reconcile();
 }
 
-bool Compositor::cutout(uint64_t owner, int target, uint32_t id, const Rect *r, std::string *err)
+bool Compositor::cutout(uint64_t owner, int target, uint32_t id, const Rect *r, std::string *err, uint32_t mask)
 {
     if (!gpu_->cutouts()) {
         *err = "this display can't cut layers";
@@ -1909,13 +1927,38 @@ bool Compositor::cutout(uint64_t owner, int target, uint32_t id, const Rect *r, 
         if (it == t.cuts.end())
             return true;
         const Rect was = it->second;
+        const auto wm = t.cut_masks.find(key);
+        const uint32_t was_mask = wm == t.cut_masks.end() ? 0 : wm->second;
         t.cuts.erase(it);
+        t.cut_masks.erase(key);
         if (apply_cuts(t))
             return true;
         t.cuts[key] = was;
+        if (was_mask)
+            t.cut_masks[key] = was_mask;
         apply_cuts(t);
         *err = "the display refused the cut-outs";
         return false;
+    }
+    /* g01-apps: a mask is the owner's asset on the target, sampled 2D */
+    if (mask) {
+        auto a = assets_.find(mask);
+        if (a == assets_.end() || a->second.owner != owner) {
+            *err = "no such asset";
+            return false;
+        }
+        if (a->second.asset->target() != target) {
+            *err = "the asset is on another target";
+            return false;
+        }
+        if (a->second.asset->params().cube) {
+            *err = "a cut-out's mask is a 2D asset";
+            return false;
+        }
+        if (!cut_mask_fx_ && !(cut_mask_fx_ = gpu_->effect(kQuadVertexShader, kCutMaskFragmentShader, err)))
+            return false;
+        if (a->second.asset->clean())   /* written whole already */
+            t.cut_mask_ok.insert(mask);
     }
     if (it == t.cuts.end() && t.cuts.size() >= kMaxCutouts) {
         *err = "a target takes at most " + std::to_string(kMaxCutouts) + " cut-outs";
@@ -1927,13 +1970,23 @@ bool Compositor::cutout(uint64_t owner, int target, uint32_t id, const Rect *r, 
         return false;
     const bool had = it != t.cuts.end();
     const Rect was = had ? it->second : Rect();
+    const auto wm = t.cut_masks.find(key);
+    const uint32_t was_mask = wm == t.cut_masks.end() ? 0 : wm->second;
     t.cuts[key] = *r;
+    if (mask)
+        t.cut_masks[key] = mask;
+    else
+        t.cut_masks.erase(key);
     if (apply_cuts(t))
         return true;
     if (had)
         t.cuts[key] = was;
     else
         t.cuts.erase(key);
+    if (was_mask)
+        t.cut_masks[key] = was_mask;
+    else
+        t.cut_masks.erase(key);
     apply_cuts(t);
     *err = "the display refused the cut-outs";
     return false;
@@ -1944,10 +1997,20 @@ bool Compositor::apply_cuts(Target &t)
     if (!t.graph)
         return true;   /* given to the target's next scene (publish()) */
     std::vector<Rect> rects;
-    for (const auto &kv : t.cuts)
+    std::vector<int> masks;
+    for (const auto &kv : t.cuts) {
+        /* g01-apps: a masked cut-out waits for its mask written whole (flush);
+         * cut whole before, it would cut what its mask keeps */
+        const auto m = t.cut_masks.find(kv.first);
+        const auto a = m == t.cut_masks.end() ? assets_.end() : assets_.find(m->second);
+        const int buf = a == assets_.end() || !t.cut_mask_ok.count(m->second) ? 0 : a->second.asset->buffer();
+        if (m != t.cut_masks.end() && !buf)
+            continue;
         rects.push_back(kv.second);
+        masks.push_back(buf);
+    }
     t.dirty = true;
-    return t.graph->cutout(cut_fx_, rects);
+    return t.graph->cutout(cut_fx_, rects, cut_mask_fx_, masks);
 }
 
 void Compositor::remove_owner(uint64_t owner)
@@ -1957,6 +2020,8 @@ void Compositor::remove_owner(uint64_t owner)
         const size_t n = t.cuts.size();
         for (auto it = t.cuts.begin(); it != t.cuts.end();)
             it = it->first.first == owner ? t.cuts.erase(it) : std::next(it);
+        for (auto it = t.cut_masks.begin(); it != t.cut_masks.end();)
+            it = it->first.first == owner ? t.cut_masks.erase(it) : std::next(it);
         if (t.cuts.size() != n && !apply_cuts(t))
             log_warn("compositor: a client's cut-outs went, the display refused the rest");
     }
@@ -2602,8 +2667,18 @@ void Compositor::render_target(int ti, Target &t, int64_t now_ms)
      * whole). What the layers wrote may show half done until then; the
      * file's owner's content does not freeze behind another client's. */
     const bool went = clear ? ok : edits && flush(ti, t, now_ms);
-    for (Asset *a : staged_assets)
+    bool mask_ready = false;
+    for (Asset *a : staged_assets) {
         a->committed(ok);
+        /* g01-apps: a cut-out's mask written whole cuts from now */
+        if (a->clean() && !t.cut_mask_ok.count(a->id()))
+            for (const auto &kv : t.cut_masks)
+                if (kv.second == a->id()) {
+                    t.cut_mask_ok.insert(a->id());
+                    mask_ready = true;
+                    break;
+                }
+    }
     for (Canvas *c : staged_canvases)
         c->committed(ok);
     for (Layer *l : staged)
@@ -2613,6 +2688,8 @@ void Compositor::render_target(int ti, Target &t, int64_t now_ms)
     /* What the layers undid for a flush that did not go goes with the
      * next one; animations the key allowance left, with the next flushes. */
     t.dirty = !ok || (t.graph && t.graph->animations_due());
+    if (mask_ready && !apply_cuts(t))
+        log_warn("compositor: a masked cut-out was refused");
     /* The uncover went with this flush: a later one waits from its own
      * start. */
     if (uncover && ok)
@@ -3399,8 +3476,6 @@ bool Compositor::publish(const TargetSpec &spec, std::string *err)
     }
     t.tag = 0;
     t.flush_failing = false;
-    if (!t.cuts.empty() && !apply_cuts(t))   /* cut-outs are kept across scenes */
-        log_warn("target %s: the new scene refused the cut-outs", spec.name.c_str());
     /* A new scene shows nothing until its first flush. */
     t.flushed_fade = t.applied;
     t.fade_held = false;
@@ -3409,6 +3484,11 @@ bool Compositor::publish(const TargetSpec &spec, std::string *err)
     for (auto &kv : assets_)
         if (kv.second.asset->target() == ti)
             kv.second.asset->attach(t.graph.get());
+    /* cut-outs are kept across scenes; after the assets, their masks
+     * (g01-apps), which cut once written whole in this scene */
+    t.cut_mask_ok.clear();
+    if (!t.cuts.empty() && !apply_cuts(t))
+        log_warn("target %s: the new scene refused the cut-outs", spec.name.c_str());
     /* Values before the layers linked to them. */
     for (auto &kv : values_)
         if (kv.second.target == ti)

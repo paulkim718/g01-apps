@@ -166,6 +166,7 @@
 #define CRS_COMPOSITOR_H
 
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -374,7 +375,7 @@ public:
      * Null or empty r: that cut-out goes. False with *err, nothing changed,
      * when the display can't cut layers or refused, or the target has
      * kMaxCutouts already. */
-    bool cutout(uint64_t owner, int target, uint32_t id, const Rect *r, std::string *err);
+    bool cutout(uint64_t owner, int target, uint32_t id, const Rect *r, std::string *err, uint32_t mask = 0);
     static const size_t kMaxCutouts = 8;
     /* Whether this display can cut layers (Gpu::cutouts). */
     bool cutouts() { return gpu_->cutouts(); }
@@ -665,6 +666,11 @@ private:
         std::unique_ptr<Graph> graph;
         /* The cut-outs (cutout()), by owner and id. */
         std::map<std::pair<uint64_t, uint32_t>, Rect> cuts;
+        /* g01-apps: a cut-out's mask, the owner's asset (none: the whole rect) */
+        std::map<std::pair<uint64_t, uint32_t>, uint32_t> cut_masks;
+        /* g01-apps: the masks written whole in this scene: they cut from then
+         * on, rewrites too (a rewrite never lets the whole rect through) */
+        std::set<uint32_t> cut_mask_ok;
         /* Or the scene of a scene content's file: which content's, its
          * serial, and its files' bytes. */
         std::unique_ptr<FileScene> file;
@@ -933,6 +939,7 @@ private:
     /* The edge of the host whose rect holds e's video on target ti, or none. */
     VideoEdge edge_for(int ti, const Entry &e) const;
     int cut_fx_ = 0;   /* the cut-outs' quads (cutout()), compiled at the first */
+    int cut_mask_fx_ = 0;   /* g01-apps: masked cut-outs' quads, compiled at the first mask */
     /* The target's cut-outs to its scene; false where it refused them. */
     bool apply_cuts(Target &t);
     int atlas_view_fx_ = 0, block_view_fx_ = 0;   /* the composite's, made with the first one */

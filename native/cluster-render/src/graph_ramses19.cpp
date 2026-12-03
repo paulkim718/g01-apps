@@ -1369,13 +1369,27 @@ public:
         return ok(it->second.copy_pass->retriggerRenderOnce()) && good;
     }
 
-    bool cutout(int effect, const std::vector<Rect> &rects) override
+    bool cutout(int effect, const std::vector<Rect> &rects, int mask_effect, const std::vector<int> &masks) override
     {
         if (!rects.empty() && !cut_group_ && !make_cut_group(effect))
             return false;
-        while (cut_meshes_.size() < rects.size())
-            if (!add_cut(effect))
+        /* g01-apps: each rect's quad of its effect (mask_effect where it has a
+         * mask), made again when that changes */
+        for (size_t i = 0; i < rects.size(); i++) {
+            const int m = i < masks.size() ? masks[i] : 0;
+            const int fx = m ? mask_effect : effect;
+            if (i < cut_meshes_.size() && cut_mesh_fx_[i] != fx) {
+                cut_group_->removeMeshNode(*cut_meshes_[i]);
+                drop_cut_quad(cut_meshes_[i]);
+                cut_meshes_[i] = nullptr;
+            }
+            if ((i >= cut_meshes_.size() || !cut_meshes_[i]) && !add_cut(fx, i))
                 return false;
+            if (m && !bind_cut_mask(*cut_meshes_[i], fx, m)) {
+                log_warn("ramses: a cut-out's mask was refused");
+                return false;
+            }
+        }
         /* Each rect's quad, turned over as lay_out() turns a quad's; the
          * rest hidden. */
         bool good = true;
@@ -2064,17 +2078,33 @@ private:
                ok(pass.addRenderGroup(*cut_group_, INT32_MIN + 1));
     }
 
-    /* One more cut-out quad of effect, hidden. */
-    bool add_cut(int effect)
+    /* Cut-out quad i of effect, hidden (the next one, or one made again). */
+    bool add_cut(int effect, size_t i)
     {
         ramses::MeshNode *mesh = make_cut_quad(effect, true);
-        if (!mesh || !ok(cut_group_->addMeshNode(*mesh, (int32_t)cut_meshes_.size()))) {
+        if (!mesh || !ok(cut_group_->addMeshNode(*mesh, (int32_t)i))) {
             if (mesh) drop_cut_quad(mesh);
             log_warn("ramses: a cut-out's quad was refused");
             return false;
         }
-        cut_meshes_.push_back(mesh);
+        if (i >= cut_meshes_.size()) {
+            cut_meshes_.resize(i + 1, nullptr);
+            cut_mesh_fx_.resize(i + 1, 0);
+        }
+        cut_meshes_[i] = mesh;
+        cut_mesh_fx_[i] = effect;
         return true;
+    }
+
+    /* g01-apps: a masked cut-out's quad samples buffer buf as u_mask. */
+    bool bind_cut_mask(ramses::MeshNode &mesh, int effect, int buf)
+    {
+        auto fx = effects_.find(effect);
+        auto b = buffers_.find(buf);
+        ramses::UniformInput in;
+        ramses::Appearance *app = mesh.getAppearance();
+        return fx != effects_.end() && b != buffers_.end() && b->second.sampler && app &&
+               ok(fx->second->findUniformInput("u_mask", in)) && ok(app->setInputTexture(in, *b->second.sampler));
     }
 
     /* A unit quad of effect, hidden, writing no colour, only its depth
@@ -2274,6 +2304,7 @@ private:
      * and whether there are any (every quad and part then skips them). */
     ramses::RenderGroup *cut_group_ = nullptr, *reset_group_ = nullptr;
     std::vector<ramses::MeshNode *> cut_meshes_;
+    std::vector<int> cut_mesh_fx_;   /* each quad's effect (g01-apps: masked ones have their own) */
     ramses::MeshNode *reset_mesh_ = nullptr;   /* the far depth, over the target */
     bool cut_on_ = false;
 };

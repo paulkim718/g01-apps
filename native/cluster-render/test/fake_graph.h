@@ -118,6 +118,8 @@ struct FakeState {
     /* The cut-outs (Graph::cutout) and their quads' effect. */
     std::vector<Rect> cuts;
     int cut_fx = 0;
+    std::vector<int> cut_masks;   /* a buffer a cut-out, 0: none */
+    int cut_mask_fx = 0;
 };
 
 class FakeGraph : public Graph {
@@ -577,12 +579,14 @@ public:
     }
 
     bool refuse_cutout = false;   /* cutout() refused */
-    bool cutout(int effect, const std::vector<Rect> &rects) override
+    bool cutout(int effect, const std::vector<Rect> &rects, int mask_effect, const std::vector<int> &masks) override
     {
         if (refuse_cutout)
             return false;
         pending.cuts = rects;
         pending.cut_fx = effect;
+        pending.cut_masks = masks;
+        pending.cut_mask_fx = mask_effect;
         return true;
     }
 

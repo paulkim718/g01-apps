@@ -6,6 +6,8 @@ Redraws the whole instrument cluster in a theme of your choice. Open **Cluster T
 
 ## Themes
 
+> **g01-apps:** this build has only two layouts, **G01 map** (the CarPlay map shaped to BMW's own gauges, with the track playing) and **Ruler** (a full-screen grid for photos). The themes below are from the original app and were removed here.
+
 ### GT3
 
 A race dash.
@@ -96,7 +98,7 @@ More themes are on the way.
 ## Off and drive modes
 
 - **Off (BMW's own cluster):** pick it as the theme and the app draws nothing, so BMW's cluster comes back.
-- **Change with SPORT / COMFORT / ECO PRO** (on by default): the cluster follows the drive mode buttons, with a theme for each mode. Out of the box, Sport shows GT3, and Comfort and Eco Pro show BMW's own cluster. Until the car reports a mode, the plain theme setting is used.
+- **Change with SPORT / COMFORT / ECO PRO** (on by default): the cluster follows the drive mode buttons, with a theme for each mode. Out of the box, every mode shows G01 map. Until the car reports a mode, the plain theme setting is used.
 - **With HUD Widgets:** the cluster theme and the HUD cannot show at the same time, because cluster-render has one screen slot for both. With the defaults, Sport gets the cluster theme and Comfort gets the HUD, so they take turns. Pick a theme while the HUD is on and the page asks whether to turn HUD Widgets off; yes turns it off until you pick a layout in HUD Widgets again, and it asks the same the other way round.
 
 ## Settings

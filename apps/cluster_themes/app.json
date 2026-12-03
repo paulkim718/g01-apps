@@ -101,75 +101,19 @@
       "key": "hudLayout",
       "label": "Theme (when not by drive mode)",
       "type": "choice",
-      "default": "gt3",
+      "default": "g01map",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
         ],
         [
-          "gt3",
-          "GT3"
-        ],
-        [
           "g01map",
-          "G01 map (map shaped to BMW's gauges)"
+          "G01 map"
         ],
         [
           "ruler",
-          "Ruler (full screen, for photos)"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "roadster",
-          "Roadster"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
-        ],
-        [
-          "grid",
-          "Calibration grid"
-        ],
-        [
-          "mapcal",
-          "Map calibration"
-        ],
-        [
-          "hoodcal",
-          "Hood calibration"
+          "Ruler"
         ]
       ]
     },
@@ -183,63 +127,19 @@
       "key": "inComfort",
       "label": "In Comfort",
       "type": "choice",
-      "default": "off",
+      "default": "g01map",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
         ],
         [
-          "gt3",
-          "GT3"
-        ],
-        [
           "g01map",
-          "G01 map (map shaped to BMW's gauges)"
+          "G01 map"
         ],
         [
           "ruler",
-          "Ruler (full screen, for photos)"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "roadster",
-          "Roadster"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
+          "Ruler"
         ]
       ]
     },
@@ -247,63 +147,19 @@
       "key": "inSport",
       "label": "In Sport",
       "type": "choice",
-      "default": "gt3",
+      "default": "g01map",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
         ],
         [
-          "gt3",
-          "GT3"
-        ],
-        [
           "g01map",
-          "G01 map (map shaped to BMW's gauges)"
+          "G01 map"
         ],
         [
           "ruler",
-          "Ruler (full screen, for photos)"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "roadster",
-          "Roadster"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
+          "Ruler"
         ]
       ]
     },
@@ -311,63 +167,19 @@
       "key": "inEco",
       "label": "In Eco Pro",
       "type": "choice",
-      "default": "off",
+      "default": "g01map",
       "options": [
         [
           "off",
           "Off (BMW's own cluster)"
         ],
         [
-          "gt3",
-          "GT3"
-        ],
-        [
           "g01map",
-          "G01 map (map shaped to BMW's gauges)"
+          "G01 map"
         ],
         [
           "ruler",
-          "Ruler (full screen, for photos)"
-        ],
-        [
-          "m",
-          "M"
-        ],
-        [
-          "sport",
-          "Sport"
-        ],
-        [
-          "minimal",
-          "Minimal"
-        ],
-        [
-          "roadster",
-          "Roadster"
-        ],
-        [
-          "track",
-          "Track"
-        ],
-        [
-          "drag",
-          "Drag"
-        ],
-        [
-          "rally",
-          "Rally"
-        ],
-        [
-          "retro80s",
-          "Retro 80s"
-        ],
-        [
-          "cruise",
-          "Cruise"
-        ],
-        [
-          "dyno",
-          "Dyno"
+          "Ruler"
         ]
       ]
     },
@@ -375,7 +187,7 @@
       "key": "mapInTheme",
       "label": "Show Waze map inside the theme",
       "type": "bool",
-      "default": false
+      "default": true
     },
     {
       "key": "units",

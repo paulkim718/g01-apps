@@ -25,7 +25,7 @@ mgu.run({
         hud.start();
         new Page(ctx, hud, {
             title: ctx.spec.title, what: 'cluster',
-            look: { name: 'Themes', style: 'hero', tags: { gt3: 'race dash', m: 'M8 style', sport: 'Live Cockpit', minimal: 'just the speed', roadster: 'round dials', track: 'tyres + temps', drag: '0-60 timer', rally: 'rev arc · G-meter', retro80s: '80s digital', cruise: 'calm · trip', dyno: 'safety tiles' } },
+            look: { name: 'Themes', style: 'hero', tags: { g01map: 'map in BMW\'s gauges', ruler: 'for photos' } },
             tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'settings'],
             settings: ['units', 'clock', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'gFlipLat', 'gFlipLong', 'demo'],
         }).start();

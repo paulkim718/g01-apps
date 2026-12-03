@@ -436,6 +436,11 @@ static void diagnostics()
     st = r.port.status_text(r.now);
     ok("status: the totals and the table's age",
        has(st, "dcsm: since start: 1 fetch, 0 map, 1 slot, 7 undecoded events, 2 replies; last slot table 10 s ago\n"));
+    // SLOT PROBE (g01-apps, temporary): the table's rows in the status, by name
+    ok("status: every row of the slot table, named (slot probe)",
+       has(st, "dcsm: slot 0x100 occupied content 0x1000300 class 0 foreground\n") &&
+           has(st, "dcsm: slot 0x100 occupied content 0x10004f0 class 0 unmapped\n"));
+    // END SLOT PROBE
 
     r.port.on_availability(false, r.now);
     r.port.on_availability(true, r.now + 1000);

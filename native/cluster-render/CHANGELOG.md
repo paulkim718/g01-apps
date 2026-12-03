@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.30 (g01-apps, temporary): the Slot Probe's p<slot> targets back (as 0.8.26), to find a full-screen slot for the panel that leaves BMW's media display in the tach alone; slot 0x203 leaves a black box there until a restart.
+
 0.8.29 (g01-apps): a layer's `cut` 0 (set when it is made): the target's cut-outs never cut it, so a box drawn over a shaped cut-out (G01 map's now playing) shows whole, its soft edges over the cluster's own pixels. The hello says `layer_cut` 1.
 
 0.8.28 (g01-apps): the Slot Probe's leftovers removed: its 25 p<slot> targets (each with the panel's scene id) and the slot table rows in the status; `targets = map,panel,hud` again.

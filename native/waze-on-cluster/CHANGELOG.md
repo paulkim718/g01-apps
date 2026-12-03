@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.14.38 (g01-apps): CarPlay told the safe area 400x672 at 376,0, centred in the picture (was 504x672 at 318,0): the turn card and the arrival-time bar, about as wide as the safe area, fit Cluster Themes' "G01 map" top and bottom columns.
+
 0.14.37 (g01-apps): `slot_crop` (new): the part of each decoded picture the map shows on its own slot (and the HUD), cut by the scaling worker; a host's scene and the panel get the whole picture. CarPlay told 1152x688 at 146x87 mm (7.9 px/mm) with the safe area 504x672 at 318,0; `tex_size` 1152x688, `src_crop` empty, `slot_crop` 32,208,1088,480 (the slot shows what it did), `map_rect` 384,0,1152,688 (Cluster Themes' "G01 map" layout, all of it). 138x87 mm still reads as ours.
 
 0.14.36 (g01-apps): 32 px more for the turn card, as a big card's bottom showed: CarPlay told 1088x688 at 138x87 mm with the safe area 504x672 at 286,0, and `src_crop = 1088x688:0,208,1088,480`; 138x83 mm still reads as ours.

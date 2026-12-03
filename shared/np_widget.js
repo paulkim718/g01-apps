@@ -18,11 +18,13 @@ let decode = null;
 try { decode = require('./jpeg_decoder.js'); } catch (e) { /* no cover then, a plain square */ }
 
 const IFACES = [{ iface: 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer', instances: ['CarPlayMedia'] }];
+// sizes at scale 1 (the layout's "scale" multiplies them; the fonts are baked at their own size)
 const HALO = 10;          // px of black fading to clear round the cover
 const RADIUS = 10;        // the cover's corners
 const GAP_TITLE = 16;     // below the cover's halo: the title's rectangle
 const GAP_LINE = 6;       // between the rectangles of the title, the artist and the bar
 const PAD_X = 12, PAD_TOP = 5, PAD_BOTTOM = 3;          // round a line of text, its black rectangle
+const BAR_W = 200, BAR_H = 24, BAR_LINE = 6;            // the progress bar: its rectangle and its line
 const RETRY_MS = 5000;    // a cover that would not read or decode is tried again after this
 
 /** The track playing: one subscription, started on first use, shared by every widget of the app. */
@@ -117,12 +119,12 @@ function fit(s, font, maxW) {
 }
 
 /** One line on its own black rectangle, centred at cx, the rectangle's top at top; returns its bottom (top: none). */
-function line(buf, W, H, s, font, cx, top, colour) {
+function line(buf, W, H, s, font, cx, top, colour, k) {
     if (!s) return top;
     const tw = Math.ceil(textRaster.measure(s, font, 0)), ch = textRaster.loadFont(font).metrics.cellHeight;
     if (!(tw > 0)) return top;
-    const y = top + PAD_TOP;
-    rect(buf, W, H, cx - tw / 2 - PAD_X, top, tw + 2 * PAD_X, ch + PAD_TOP + PAD_BOTTOM, 7, [0, 0, 0]);
+    const y = top + Math.round(PAD_TOP * k);
+    rect(buf, W, H, cx - tw / 2 - PAD_X * k, top, tw + 2 * PAD_X * k, ch + Math.round((PAD_TOP + PAD_BOTTOM) * k), 7 * k, [0, 0, 0]);
     const m = textRaster.mask(tw, ch, s, { font });
     const x0 = Math.round(cx - tw / 2), y0 = Math.round(y);
     for (let yy = 0; yy < ch; yy++) {
@@ -131,28 +133,35 @@ function line(buf, W, H, s, font, cx, top, colour) {
             if (a > 0 && X >= 0 && X < W && Y >= 0 && Y < H) over(buf, (Y * W + X) * 4, colour, a);
         }
     }
-    return top + ch + PAD_TOP + PAD_BOTTOM;
+    return top + ch + Math.round((PAD_TOP + PAD_BOTTOM) * k);
 }
 
 /**
  * The widget's pixels (w.w x w.h RGBA) for track t (or null: all see-through). art: the cover's pixels or
  * null; theme colours: accent for the bar's played part.
  */
+/**
+ * The box: w {w, h, art (the cover's side), scale (1: the sizes above), textTop (optional: the title's rectangle
+ * at this y in the box, below the cover by default; G01 map leaves a gap there for BMW's own black box in the tach),
+ * barTop (optional: the bar's rectangle at this y, else below the artist), barColor [r, g, b] (optional: the
+ * progress line, else accent)}.
+ */
 function paint(w, t, art, accent) {
     const W = w.w, H = w.h, buf = Buffer.alloc(W * H * 4);
     if (!t || !(t.title || t.artist)) return buf;
-    const A = w.art || 100, cx = W / 2, ax = Math.round(cx - A / 2), ay = HALO;
+    const k = w.scale || 1, HALO_K = Math.round(HALO * k), R = RADIUS * k;
+    const A = w.art || 100, cx = W / 2, ax = Math.round(cx - A / 2), ay = HALO_K;
     // the 10 px black edge fading to clear round the cover
-    for (let y = Math.max(0, ay - HALO); y < Math.min(H, ay + A + HALO); y++) {
-        for (let x = Math.max(0, ax - HALO); x < Math.min(W, ax + A + HALO); x++) {
-            const d = outside(x + 0.5, y + 0.5, ax, ay, A, A, RADIUS);
-            if (d > 0) over(buf, (y * W + x) * 4, [0, 0, 0], Math.max(0, 1 - d / HALO));
+    for (let y = Math.max(0, ay - HALO_K); y < Math.min(H, ay + A + HALO_K); y++) {
+        for (let x = Math.max(0, ax - HALO_K); x < Math.min(W, ax + A + HALO_K); x++) {
+            const d = outside(x + 0.5, y + 0.5, ax, ay, A, A, R);
+            if (d > 0) over(buf, (y * W + x) * 4, [0, 0, 0], Math.max(0, 1 - d / HALO_K));
         }
     }
     // the cover (a dark square without one), its corners rounded
     for (let y = 0; y < A; y++) {
         for (let x = 0; x < A; x++) {
-            const a = Math.max(0, Math.min(1, 0.5 - outside(x + 0.5, y + 0.5, 0, 0, A, A, RADIUS)));
+            const a = Math.max(0, Math.min(1, 0.5 - outside(x + 0.5, y + 0.5, 0, 0, A, A, R)));
             if (a <= 0) continue;
             const p = ((ay + y) * W + ax + x) * 4;
             const c = art ? [art[(y * A + x) * 4], art[(y * A + x) * 4 + 1], art[(y * A + x) * 4 + 2]] : [34, 38, 46];
@@ -160,20 +169,22 @@ function paint(w, t, art, accent) {
             over(buf, p, c, a);
         }
     }
-    const tf = w.titleFont || 'np_title', af = w.artistFont || 'np_artist', maxW = W - 2 * PAD_X - 4;
+    const tf = w.titleFont || 'np_title', af = w.artistFont || 'np_artist', maxW = W - 2 * PAD_X * k - 4;
     // each rectangle below the last, from the fonts' own line heights, so none covers another
-    let y = ay + A + GAP_TITLE;
-    const tb = line(buf, W, H, fit(t.title, tf, maxW), tf, cx, y, [240, 242, 246]);
-    if (tb > y) y = tb + GAP_LINE;
-    const ab = line(buf, W, H, fit(t.artist, af, maxW), af, cx, y, [170, 178, 190]);
-    if (ab > y) y = ab + GAP_LINE;
+    let y = w.textTop !== undefined ? w.textTop : ay + A + Math.round(GAP_TITLE * k);
+    const tb = line(buf, W, H, fit(t.title, tf, maxW), tf, cx, y, [240, 242, 246], k);
+    if (tb > y) y = tb + Math.round(GAP_LINE * k);
+    const ab = line(buf, W, H, fit(t.artist, af, maxW), af, cx, y, [170, 178, 190], k);
+    if (ab > y) y = ab + Math.round(GAP_LINE * k);
     // the progress bar on its own black rectangle
-    if (t.duration > 0 && t.position !== null && t.position !== undefined && y + 24 <= H) {
-        const bw = Math.min(200, W - 2 * PAD_X - 4), bx = Math.round(cx - bw / 2), by = y + 9;
-        rect(buf, W, H, bx - 10, y, bw + 20, 24, 7, [0, 0, 0]);
-        rect(buf, W, H, bx, by, bw, 6, 3, [70, 76, 86]);
+    if (w.barTop !== undefined) y = w.barTop;
+    if (t.duration > 0 && t.position !== null && t.position !== undefined && y + BAR_H * k <= H) {
+        const bh = Math.round(BAR_H * k), lh = Math.round(BAR_LINE * k);
+        const bw = Math.min(Math.round(BAR_W * k), W - 2 * PAD_X * k - 4), bx = Math.round(cx - bw / 2), by = y + ((bh - lh) >> 1);
+        rect(buf, W, H, bx - 10 * k, y, bw + 20 * k, bh, 7 * k, [0, 0, 0]);
+        rect(buf, W, H, bx, by, bw, lh, lh / 2, [70, 76, 86]);
         const f = Math.max(0, Math.min(1, t.position / t.duration));
-        if (f > 0) rect(buf, W, H, bx, by, Math.max(6, bw * f), 6, 3, accent || [64, 170, 255]);
+        if (f > 0) rect(buf, W, H, bx, by, Math.max(lh, bw * f), lh, lh / 2, w.barColor || accent || [64, 170, 255]);
     }
     return buf;
 }

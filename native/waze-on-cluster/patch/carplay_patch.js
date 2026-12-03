@@ -171,7 +171,10 @@ var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [138, 87], [138, 83], [138, 6
  * above the bottom of what the slot shows (y 464 of 480, VERIFIED with a
  * grid), where the arrival-time bar goes. The slot shows about x 100-870
  * between the speedo's face and the media widget, so 286-790 is in view. */
-var SAFE_DEFAULT = { x: 318, y: 0, w: 504, h: 672 };
+/* g01-apps: 400 wide at 376, centred in the picture (the cluster's middle in
+ * Cluster Themes' "G01 map"): the turn card and the arrival-time bar are about
+ * as wide as the safe area, so they fit the map's top and bottom columns. */
+var SAFE_DEFAULT = { x: 376, y: 0, w: 400, h: 672 };
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

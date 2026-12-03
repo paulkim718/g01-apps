@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.32 (g01-apps): Patch writes the safe area 400x672 at 376,0, centred, so CarPlay's turn card and arrival-time bar are narrower and fit Cluster Themes' "G01 map" columns; the 0.6.31 patch is prompted to patch again.
+
 0.6.31 (g01-apps): Patch writes 1152x688 at 146x87 mm with the safe area 504x672 at 318,0, for Cluster Themes' "G01 map" layout (the map slot looks the same); the 0.6.30 patch is prompted to patch again.
 
 0.6.30 (g01-apps): Patch writes 1088x688 at 138x87 mm with the safe area 504x672 at 286,0 (208 px cropped off for the turn card); the 0.6.29 patch is prompted to patch again.

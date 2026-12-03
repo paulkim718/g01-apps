@@ -202,7 +202,8 @@ function drawLine(buf, W, H, L, x0, y0, colour, g) {
 /**
  * The box: w {w, h, art (the cover's side), scale (1: the sizes above), textTop (optional: the title's rectangle
  * at this y in the box, below the cover by default; G01 map leaves a gap there for BMW's own black box in the tach),
- * barTop (optional: the bar's rectangle at this y, else below the artist), barLine (the bar's thickness at
+ * artGap, lineGap, barGap (optional, px: the cover to the title's letters, the title's letters to the artist's, the
+ * artist's to the bar's line), barTop (optional: the bar's rectangle at this y, else below the artist), barLine (the bar's thickness at
  * scale 1, else 6), barColor [r, g, b] (optional: the
  * progress line, else accent)}.
  */
@@ -238,11 +239,13 @@ function paint(w, t, art, accent) {
     [[fit(t.title, tf, maxW), tf, [240, 242, 246]], [fit(t.artist, af, maxW), af, [170, 178, 190]]].forEach(([str, font, colour]) => {
         const L = lineInk(str, font);
         if (!L) return;
-        const y0 = inkBottom === null ? y + Math.round(PAD_TOP * k) : inkBottom + Math.round(gap / 2) - L.top;   // artist: half the gap
+        const y0 = inkBottom === null
+            ? (w.artGap !== undefined && w.textTop === undefined ? ay + A + w.artGap - L.top : y + Math.round(PAD_TOP * k))
+            : inkBottom + (w.lineGap !== undefined ? w.lineGap : Math.round(gap / 2)) - L.top;
         drawLine(buf, W, H, L, Math.round(cx - L.w / 2), y0, colour, Math.round(GLOW * k));
         inkBottom = y0 + L.bottom;
     });
-    if (inkBottom !== null) y = inkBottom + gap - Math.round(((Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) - (w.barLine || BAR_LINE)) * k) / 2);
+    if (inkBottom !== null) y = inkBottom + (w.barGap !== undefined ? w.barGap : gap) - Math.round(((Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) - (w.barLine || BAR_LINE)) * k) / 2);
     // the progress bar on its own black rectangle
     if (w.barTop !== undefined) y = w.barTop;
     if (t.duration > 0 && t.position !== null && t.position !== undefined && y + Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) * k <= H) {

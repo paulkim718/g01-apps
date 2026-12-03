@@ -344,13 +344,15 @@
       "own": true,
       "z": 5,
       "x": 1242,
-      "y": 190,
+      "y": 221,
       "w": 450,
       "h": 360,
       "art": 150,
       "scale": 1.2,
       "barColor": [20, 205, 245],
-      "barLine": 12
+      "barLine": 12,
+      "artGap": 17,
+      "lineGap": 13
     }
   ]
 }

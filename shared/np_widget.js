@@ -25,6 +25,7 @@ const GAP_TITLE = 16;     // below the cover's halo: the title's rectangle
 const GAP_LINE = 6;       // between the rectangles of the title, the artist and the bar
 const PAD_X = 12, PAD_TOP = 5, PAD_BOTTOM = 3;          // round a line of text, its black rectangle
 const BAR_W = 200, BAR_H = 24, BAR_LINE = 6;            // the progress bar: its rectangle and its line
+const GLOW = 22;          // px of black glow round the text and the bar, fading to clear
 const RETRY_MS = 5000;    // a cover that would not read or decode is tried again after this
 
 /** The track playing: one subscription, started on first use, shared by every widget of the app. */
@@ -118,15 +119,46 @@ function fit(s, font, maxW) {
     return s.replace(/\s+$/, '') + '…';
 }
 
-/** One line on its own black rectangle, centred at cx, the rectangle's top at top; returns its bottom (top: none). */
+/**
+ * A black glow round ink (mw x mh, 0-255) placed at ox, oy: like a word processor's glow, opaque by the ink and
+ * fading to clear about g px out (two box blurs of the ink, widened). Drawn under what the ink then draws.
+ */
+function glow(buf, W, H, ink, mw, mh, ox, oy, g) {
+    const r = Math.max(1, Math.round(g / 2)), pw = mw + 2 * g, ph = mh + 2 * g;
+    let a = new Float32Array(pw * ph), t = new Float32Array(pw * ph);
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) a[(y + g) * pw + x + g] = ink[y * mw + x] / 255;
+    const pass = (src, dst, horiz) => {
+        const n = horiz ? pw : ph, m = horiz ? ph : pw;
+        for (let j = 0; j < m; j++) {
+            let sum = 0;
+            const at = (i) => (horiz ? j * pw + i : i * pw + j);
+            for (let i = -r; i <= r; i++) if (i >= 0 && i < n) sum += src[at(i)];
+            for (let i = 0; i < n; i++) {
+                dst[at(i)] = sum / (2 * r + 1);
+                const out = i - r, inn = i + r + 1;
+                if (out >= 0) sum -= src[at(out)];
+                if (inn < n) sum += src[at(inn)];
+            }
+        }
+    };
+    for (let k = 0; k < 2; k++) { pass(a, t, true); pass(t, a, false); }
+    for (let y = 0; y < ph; y++) {
+        for (let x = 0; x < pw; x++) {
+            const v = Math.min(1, a[y * pw + x] * 4.5) * 0.95, X = ox - g + x, Y = oy - g + y;
+            if (v > 0.004 && X >= 0 && X < W && Y >= 0 && Y < H) over(buf, (Y * W + X) * 4, [0, 0, 0], v);
+        }
+    }
+}
+
+/** One line centred at cx on a black glow round its letters, its line top at top; returns its bottom (top: none). */
 function line(buf, W, H, s, font, cx, top, colour, k) {
     if (!s) return top;
     const tw = Math.ceil(textRaster.measure(s, font, 0)), ch = textRaster.loadFont(font).metrics.cellHeight;
     if (!(tw > 0)) return top;
     const y = top + Math.round(PAD_TOP * k);
-    rect(buf, W, H, cx - tw / 2 - PAD_X * k, top, tw + 2 * PAD_X * k, ch + Math.round((PAD_TOP + PAD_BOTTOM) * k), 7 * k, [0, 0, 0]);
     const m = textRaster.mask(tw, ch, s, { font });
     const x0 = Math.round(cx - tw / 2), y0 = Math.round(y);
+    glow(buf, W, H, m, tw, ch, x0, y0, Math.round(GLOW * k));
     for (let yy = 0; yy < ch; yy++) {
         for (let xx = 0; xx < tw; xx++) {
             const a = m[yy * tw + xx] / 255, X = x0 + xx, Y = y0 + yy;
@@ -182,7 +214,11 @@ function paint(w, t, art, accent) {
     if (t.duration > 0 && t.position !== null && t.position !== undefined && y + Math.max(BAR_H, (w.barLine || BAR_LINE) + 18) * k <= H) {
         const lh = Math.round((w.barLine || BAR_LINE) * k), bh = Math.max(Math.round(BAR_H * k), lh + Math.round(18 * k));
         const bw = Math.min(Math.round(BAR_W * k), W - 2 * PAD_X * k - 4), bx = Math.round(cx - bw / 2), by = y + ((bh - lh) >> 1);
-        rect(buf, W, H, bx - 10 * k, y, bw + 20 * k, bh, 7 * k, [0, 0, 0]);
+        // the glow round the bar's line, then the line
+        const ink = Buffer.alloc(bw * lh, 0);
+        for (let yy = 0; yy < lh; yy++) for (let xx = 0; xx < bw; xx++)
+            ink[yy * bw + xx] = Math.round(255 * Math.max(0, Math.min(1, 0.5 - outside(xx + 0.5, yy + 0.5, 0, 0, bw, lh, lh / 2))));
+        glow(buf, W, H, ink, bw, lh, bx, by, Math.round(GLOW * k));
         rect(buf, W, H, bx, by, bw, lh, lh / 2, [70, 76, 86]);
         const f = Math.max(0, Math.min(1, t.position / t.duration));
         if (f > 0) rect(buf, W, H, bx, by, Math.max(lh, bw * f), lh, lh / 2, w.barColor || accent || [64, 170, 255]);

@@ -663,6 +663,9 @@ public:
      * culling are not used: a quad tests no depth and culls nothing). False
      * where the backend has no such state. */
     virtual bool style(int, const PartLook &) { return false; }
+    /* g01-apps: the target's cut-outs (cutout()) never cut the quad (a
+     * layer with cut 0); false where the renderer can't. */
+    virtual bool uncut(int) { return false; }
     /* A glyph run (text_layer.h): the quad draws up to capacity glyphs, two
      * triangles each, from vertex buffers the scene keeps, in place of its
      * unit quad. Its effect reads a_position (vec2, the quad's unit square,

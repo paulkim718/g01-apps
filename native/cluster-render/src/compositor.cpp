@@ -349,6 +349,9 @@ void Compositor::attach(Entry &e, Target &t)
         log_error("layer %u (%s): %s", e.layer->id(), e.layer->kind(), err.c_str());
     } else {
         e.error.clear();
+        /* g01-apps: a layer with cut 0 draws over the cut-outs */
+        if (!e.layer->params.cut && (!e.layer->own_quad() || !t.graph->uncut(e.layer->own_quad())))
+            log_warn("layer %u (%s): cut 0 not taken here", e.layer->id(), e.layer->kind());
     }
     t.dirty = true;
 }

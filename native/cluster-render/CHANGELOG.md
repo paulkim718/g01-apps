@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.8.29 (g01-apps): a layer's `cut` 0 (set when it is made): the target's cut-outs never cut it, so a box drawn over a shaped cut-out (G01 map's now playing) shows whole, its soft edges over the cluster's own pixels. The hello says `layer_cut` 1.
+
 0.8.28 (g01-apps): the Slot Probe's leftovers removed: its 25 p<slot> targets (each with the panel's scene id) and the slot table rows in the status; `targets = map,panel,hud` again.
 
 0.8.27 (g01-apps): masked cut-outs. A `cutout` may carry `mask`, one of the client's 2D assets on the target: it cuts only where the mask's red is one half or more, so a layer shaped like the G01 map lets BMW's gauges show around it (the panel's layers draw straight over the cluster's own, so drawing clear there showed black). The hello says `cutout_mask` 1; the client sends a masked cut-out only then.

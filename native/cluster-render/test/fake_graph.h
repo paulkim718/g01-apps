@@ -60,6 +60,7 @@ struct FakeQuad {
     std::map<std::string, int> sets;   /* uniform() calls by name */
     std::map<std::string, int> links;   /* uniform -> value (link()) */
     int styles = 0;   /* style() calls */
+    bool uncut = false;   /* g01-apps: uncut() */
     int canvas = 0;   /* the canvas it is drawn in; 0: the target */
     uint32_t glyph_cap = 0;        /* a glyph run's capacity (glyph_buffer()); 0: none */
     std::vector<float> glyphs;     /* its glyphs as glyphs() wrote them, 16 floats each */
@@ -264,6 +265,7 @@ public:
         return has(quad) && (pending.quads[quad].r = r, true);
     }
     bool turn(int quad, const Turn &t) override { return has(quad) && (pending.quads[quad].turn = t, true); }
+    bool uncut(int quad) override { return has(quad) && (pending.quads[quad].uncut = true, true); }
     bool style(int quad, const PartLook &look) override
     {
         if (!has(quad))

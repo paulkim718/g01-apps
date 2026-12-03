@@ -103,7 +103,7 @@ const RESTART_FAILED = { refused: 'not accepted', stayed: 'the head unit stayed 
 const SIZE = '1152x720';   /* g01-apps: the map slot under 208 px for the turn card, cropped off (carplay_patch.js RES_DEFAULT, waze-on-cluster.conf src_crop) */
 /* The safe area CarPlay's Patch button writes: where the phone keeps its guidance UI,
  * inside the part of the map the gauges leave visible. */
-const SAFE = '400x704+376+0';   /* g01-apps: centred, the turn card and arrival-time bar as narrow as G01 map's columns (carplay_patch.js SAFE_DEFAULT) */
+const SAFE = '400x680+376+24';   /* g01-apps: centred, the turn card and arrival-time bar as narrow as G01 map's columns (carplay_patch.js SAFE_DEFAULT) */
 /* g01-apps: the physical size the Patch button writes with SIZE (carplay_patch.js RES_DEFAULT); a
  * patchd that reports it ("mm") and another one is outdated */
 const MM = '146x91';   /* g01-apps: 7.9 px/mm, as 1088x480 at 138x61 (carplay_patch.js RES_DEFAULT) */

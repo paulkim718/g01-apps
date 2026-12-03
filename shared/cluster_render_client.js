@@ -213,6 +213,7 @@ class ClusterRender extends EventEmitter {
             this.targets = ev.targets;
             this.cuts = ev.cutout === 1;   /* takes cut-outs */
             this.cutMasks = ev.cutout_mask === 1;   /* takes a cut-out's mask (g01-apps cluster-render 0.8.27) */
+            this.layerCut = ev.layer_cut === 1;   /* takes a layer's cut 0 (g01-apps cluster-render 0.8.29) */
             this.ready = true;
             this.backoff = 0;
             /* after the assets, which went at connect */
@@ -280,6 +281,7 @@ class ClusterRender extends EventEmitter {
         }
         const m = { op: 'layer', ref: ref, target: o.target, kind: l.kind };
         this._setFields(m, o);
+        if (o.cut === false) m.cut = 0;   /* g01-apps: the target's cut-outs don't cut it (hello layer_cut 1) */
         if (l.kind === 'video') {
             ['vw', 'vh', 'fps', 'level_bits', 'dirty_threshold', 'settle_ms', 'stall_ms'].forEach((k) => {
                 if (o[k] !== undefined) m[k] = o[k];

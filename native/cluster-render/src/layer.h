@@ -56,6 +56,7 @@ struct LayerParams {
     bool preload = false;     /* its target's scene kept fetched, not mapped, while nothing shows it (slots.h) */
     bool guide_hold = true;   /* false: no guide hold for its target while it wants it (slots.h) */
     bool yield = true;        /* false: its target gives way to no stock pop-up while it wants it (slots.h) */
+    bool cut = true;          /* g01-apps: false: the target's cut-outs don't cut it (set when it is made) */
     /* While it is shown, every other client's video at most this many
      * updates a second (Compositor::fps_cap); 0: no request. */
     uint32_t others_fps = 0;
@@ -163,6 +164,8 @@ public:
     bool stop(uint32_t anim);
     /* The quad or part a sampler of part is bound on; 0: none. */
     virtual int drawable(uint32_t) const { return 0; }
+    /* g01-apps: the layer's own quad (video, image, effect); 0: none or a mesh's view. */
+    int own_quad() const { return animated(0); }
     /* The uniforms of the quad (part 0) or of a mesh layer's part; null
      * when it has none. */
     virtual Uniforms *uniforms_of(uint32_t) { return nullptr; }

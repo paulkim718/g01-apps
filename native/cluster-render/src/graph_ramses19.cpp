@@ -606,7 +606,17 @@ public:
         flat.depth = false;
         flat.cull = Cull::None;
         /* the cut-outs' tests over the style's while there are any */
-        return apply_look(*q->second.app, flat) && (!cut_on_ || q->second.surface || cut(*q->second.app, true, true));
+        return apply_look(*q->second.app, flat) &&
+               (!cut_on_ || q->second.surface || q->second.uncut || cut(*q->second.app, true, true));
+    }
+
+    bool uncut(int quad) override
+    {
+        auto q = quads_.find(quad);
+        if (q == quads_.end())
+            return false;
+        q->second.uncut = true;
+        return cut(*q->second.app, false, true);
     }
 
     bool texture(int quad, const char *uniform, int buf) override
@@ -1409,7 +1419,7 @@ public:
         if (on != cut_on_) {
             cut_on_ = on;
             for (auto &kv : quads_)
-                if (!kv.second.surface)   /* the target's quads, not a canvas's */
+                if (!kv.second.surface && !kv.second.uncut)   /* the target's quads, not a canvas's */
                     good = cut(*kv.second.app, on, true) && good;
             for (auto &kv : parts_)
                 if (kv.second.app && !views_[kv.second.view].surface)
@@ -1465,6 +1475,7 @@ private:
         int32_t grouped_order = 0;   /* its order within its segment's group */
         size_t segment = 0;
         int surface = 0;             /* its canvas; 0: the target */
+        bool uncut = false;          /* g01-apps: never cut (uncut()) */
         Rect r;
         Turn t;
         bool has_layout = false;

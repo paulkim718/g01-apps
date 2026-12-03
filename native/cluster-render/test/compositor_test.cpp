@@ -1330,6 +1330,18 @@ static void cutouts_masked()
     r.comp->asset(1, m2)->update({}, px.data(), px.size(), &err);
     r.step(10);
     r.step(10);
+    {
+        LayerParams up = params(Klass::Overlay, R(1300, 200, 300, 200));
+        up.cut = false;
+        const uint32_t np = r.comp->add_image(1, r.panel, up, 300, 200, 30, Sampling::Bilinear, r.now, &err);
+        r.step(10);
+        bool unc = false;
+        if (g && np)
+            for (const auto &kv : g->shown.quads)
+                if (kv.second.r.x == 1300 && kv.second.r.w == 300)
+                    unc = kv.second.uncut;
+        ok("a layer with cut 0 is never cut", np && unc);
+    }
     ok("a mask written before its cut-out cuts at once",
        r.comp->cutout(1, r.panel, 0, &map, &err, m2) && (r.step(10), cuts_are(g, {map, lamps})));
     r.comp->remove_owner(1);

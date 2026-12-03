@@ -1404,6 +1404,8 @@ class HudApp {
         else {
             c = this._clientAt(this._connOf(w));
             const base = { target: this.target, klass: w.class || 'content', z: w.z || 0, x: w.x, y: w.y, w: w.w, h: w.h };
+            // g01-apps: now playing draws over the map window's cut-out (cluster-render 0.8.29), its glow over BMW's own
+            if (w.type === 'nowplaying') base.cut = false;
             if (IMAGE_TYPES[w.type]) ref = c.image(Object.assign({ iw: w.w, ih: w.h }, base));
             else {
                 ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
@@ -1738,7 +1740,7 @@ class HudApp {
      */
     _npKeep(x, buf) {
         const m = this.cutMask;
-        if (!m) return;
+        if (!m || (x.c && x.c.layerCut)) return;   // a layer the cut-out doesn't cut needs no hole in it
         const w = x.w, s = m.scale;
         const i0 = Math.max(0, Math.floor((w.x - m.x) / s)), j0 = Math.max(0, Math.floor((w.y - m.y) / s));
         const i1 = Math.min(m.w, Math.ceil((w.x + w.w - m.x) / s)), j1 = Math.min(m.h, Math.ceil((w.y + w.h - m.y) / s));

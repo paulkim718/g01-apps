@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.14.43 (g01-apps): CarPlay told 1152x608 at 146x77 mm; `tex_size` 1152x608, `map_rect` 384,32,1152,608 (ending at y 640), `slot_crop` 32,128,1088,480. A layer over BMW's gear letter (D, cluster y 660-702) makes the cluster blank a box in the tach; the map now ends above it.
+
 0.14.42 (g01-apps): CarPlay told the safe area 400x648 at 376,24: the turn card 24 px lower in the picture, below "G01 map"'s top edge, which now starts with the picture (32 px down).
 
 0.14.41 (g01-apps): CarPlay told 1152x688 at 146x87 mm again with the safe area 400x672 at 376,0; `tex_size` 1152x688, `slot_crop` 32,208,1088,480, `map_rect` 384,32,1152,688: on the panel the picture starts 32 px down, so "G01 map" has black above the turn card. 146x91 mm still reads as ours.

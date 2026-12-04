@@ -11,6 +11,15 @@
  * sharp: [[x0, y0, x1, y1], ...] boxes; an edge with both ends in one box has no fade (it isn't measured from, so the
  * picture steps from inside to outside across it): G01 map's straight edge under the arrival-time card. */
 function build(poly, rect, scale, range, sharp) {
+    const s = signed(poly, rect, scale, range, sharp), W = s.w, H = s.h;
+    const buf = Buffer.alloc(W * H);
+    const k = 127 / s.range;
+    for (let p = 0; p < W * H; p++) buf[p] = Math.max(0, Math.min(255, Math.round(128 + s.d[p] * k)));
+    return { buf, w: W, h: H, k: 255 / k };
+}
+
+/** The signed distance (- inside, + outside, capped at +-range) at each texel's centre: { d: Float32Array, w, h, range }. */
+function signed(poly, rect, scale, range, sharp) {
     const inOne = (a, b) => (sharp || []).some((x) => [a, b].every((p) => p[0] >= x[0] && p[0] <= x[2] && p[1] >= x[1] && p[1] <= x[3]));
     scale = scale || 2;
     range = range || 48;
@@ -52,10 +61,27 @@ function build(poly, rect, scale, range, sharp) {
             }
         }
     }
-    const buf = Buffer.alloc(W * H);
-    const k = 127 / range;
-    for (let p = 0; p < W * H; p++) buf[p] = Math.max(0, Math.min(255, Math.round(128 + (inside[p] ? -dist[p] : dist[p]) * k)));
-    return { buf, w: W, h: H, k: 255 / k };
+    for (let p = 0; p < W * H; p++) if (inside[p]) dist[p] = -dist[p];
+    return { d: dist, w: W, h: H, range };
 }
 
-module.exports = { build };
+/**
+ * g01-apps: a "pad" widget's picture, RGBA w x h at (x, y): its poly filled black with a glow to clear "glowPx" round it
+ * (smoothstep, opaque at the edge, so the fill and the glow meet without a seam), none of it inside "clip" (a poly, the map's outline): it ends
+ * hard there. G01 map's backing behind the speed, a point parallel to the map's left corner.
+ */
+function pad(w, clip) {
+    const g = w.glowPx > 0 ? w.glowPx : 26, rect = { x: w.x, y: w.y, w: w.w, h: w.h };
+    const s = signed(w.poly, rect, 1, g + 2), c = clip ? signed(clip, rect, 1, 4) : null;
+    const buf = Buffer.alloc(w.w * w.h * 4);
+    for (let p = 0; p < w.w * w.h; p++) {
+        const d = s.d[p];
+        let a = Math.max(0, Math.min(1, 0.5 - d));
+        if (d > 0) { let f = Math.max(0, 1 - d / g); f = f * f * (3 - 2 * f); if (f > a) a = f; }
+        if (c) a *= Math.max(0, Math.min(1, 0.5 + c.d[p]));
+        buf[p * 4 + 3] = Math.round(a * 255);   // black: the colour stays 0
+    }
+    return buf;
+}
+
+module.exports = { build, signed, pad };

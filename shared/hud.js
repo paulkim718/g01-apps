@@ -233,7 +233,7 @@ const DIAL_SPEED = { us: { max: 160, ticks: 8 }, metric: { max: 240, ticks: 8 } 
 // the HUD's place (the page's Position tab): settings that move / scale the layers already there, no rebuild
 const PLACE_KEYS = ['hudX', 'hudY', 'hudScale'];
 // settings that only change what a text shows (the next tick paints it), no rebuild
-const LIVE_KEYS = ['warnOil', 'warnCoolant', 'warnBoost', 'badge', 'badgeBMW', 'gFlipLat', 'gFlipLong'];
+const LIVE_KEYS = ['speedBMW', 'warnOil', 'warnCoolant', 'warnBoost', 'badge', 'badgeBMW', 'gFlipLat', 'gFlipLong'];
 // g (after cauliflowermossgrape's G-Force, MIT, idea only): a sample over G_BAD is a bad reading, not a corner;
 // the rest are averaged over G_AVG_MS so kerbs and potholes don't throw the dot about
 const G_BAD = 3;
@@ -1112,8 +1112,21 @@ class HudApp {
             case 'runLabel': return us ? '0-60 MPH' : '0-100 KM/H';
             case 'warm': { const o = this._raw('oil'); return isNum(o) ? (o < 80 ? 'WARMING UP' : 'ENGINE WARM') : ''; }
             case 'badge': return badges.text(this.setting('badge'), this.setting('badgeBMW') === true);
-            case 'speed': { const v = this._raw('speed'); return fix(isNum(v) ? (us ? v * 0.621371 : v) : v, 0); }
-            case 'speed1': { const v = this._raw('speed'); return fix(isNum(v) ? (us ? v * 0.621371 : v) : v, 1); }   // g01-apps: tenths
+            case 'speed': case 'speed1': {   // g01-apps: speed1 has tenths
+                let v = this._raw('speed');
+                const dp = tok === 'speed1' ? 1 : 0;
+                if (!isNum(v)) return fix(v, dp);
+                if (this.setting('speedBMW') !== false) {
+                    // BMW's speedometer, from the car (G01, 2026-12): it shows floor(1.0182 x true + 0.59 mph), ticking 6 to 7
+                    // at a true 6.3 mph and 34 to 35 at 33.8. Cut, not rounded, so the whole part is BMW's number and
+                    // the tenths how near it is to the next; 0 when stopped, as BMW shows.
+                    v = v < 0.5 ? 0 : 1.0182 * v + 0.95;   // km/h: 0.59 mph = 0.95 km/h
+                    if (us) v *= 0.621371;
+                    const k = Math.pow(10, dp);
+                    return (Math.floor(v * k + 1e-6) / k).toFixed(dp);
+                }
+                return fix(us ? v * 0.621371 : v, dp);
+            }
             case 'u:speed': return us ? 'MPH' : 'KM/H';
             case 'oil': case 'coolant': { const v = this._raw(tok); return fix(isNum(v) ? (us ? v * 9 / 5 + 32 : v) : v, 0); }
             case 'boost': { const v = this._raw('boost'); return us ? fix(isNum(v) ? v * 14.5038 : v, 1) : fix(v, 2); }

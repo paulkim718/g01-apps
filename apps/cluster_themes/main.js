@@ -27,7 +27,7 @@ mgu.run({
             title: ctx.spec.title, what: 'cluster',
             look: { name: 'Themes', style: 'hero', tags: { g01map: 'map in BMW\'s gauges', ruler: 'for photos' } },
             tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'settings'],
-            settings: ['units', 'clock', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'gFlipLat', 'gFlipLong', 'demo'],
+            settings: ['units', 'speedBMW', 'clock', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'gFlipLat', 'gFlipLong', 'demo'],
         }).start();
         process.on('exit', () => { try { hud.stop(); } catch (e) { /* exiting anyway */ } });
     },

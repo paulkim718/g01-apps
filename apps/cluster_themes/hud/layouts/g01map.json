@@ -415,7 +415,7 @@
       "y": 265,
       "w": 480,
       "h": 180,
-      "text": "{{speed1}}",
+      "text": "{{speed}}",
       "font": "g_speed",
       "halo": "black",
       "glowPx": 26,

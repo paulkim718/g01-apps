@@ -268,4 +268,5 @@ function paint(w, t, art, accent) {
     return buf;
 }
 
-module.exports = { TrackSource, paint, cover };
+// g01-apps: lineInk / drawLine / GLOW for a text widget with the same glow to black (hud.js, "halo": "black")
+module.exports = { TrackSource, paint, cover, lineInk, drawLine, GLOW };

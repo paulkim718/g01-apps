@@ -7,8 +7,11 @@
  * layout build, on the CPU: an even-odd fill row by row for inside, then each edge's distance within range of it.
  */
 
-/** poly: [[x, y], ...] screen px, closed (the last joins the first); rect: { x, y, w, h }. Returns { buf, w, h }. */
-function build(poly, rect, scale, range) {
+/** poly: [[x, y], ...] screen px, closed (the last joins the first); rect: { x, y, w, h }. Returns { buf, w, h }.
+ * sharp: [[x0, y0, x1, y1], ...] boxes; an edge with both ends in one box has no fade (it isn't measured from, so the
+ * picture steps from inside to outside across it): G01 map's straight edge under the arrival-time card. */
+function build(poly, rect, scale, range, sharp) {
+    const inOne = (a, b) => (sharp || []).some((x) => [a, b].every((p) => p[0] >= x[0] && p[0] <= x[2] && p[1] >= x[1] && p[1] <= x[3]));
     scale = scale || 2;
     range = range || 48;
     const W = Math.ceil(rect.w / scale), H = Math.ceil(rect.h / scale);
@@ -32,6 +35,7 @@ function build(poly, rect, scale, range) {
     const dist = new Float32Array(W * H).fill(range);
     for (let k = 0; k < n; k++) {
         const a = poly[k], b = poly[(k + 1) % n];
+        if (inOne(a, b)) continue;
         const ex = b[0] - a[0], ey = b[1] - a[1], ee = ex * ex + ey * ey || 1;
         const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - range - rect.x) / scale));
         const i1 = Math.min(W - 1, Math.ceil((Math.max(a[0], b[0]) + range - rect.x) / scale));

@@ -1405,7 +1405,8 @@ class HudApp {
             c = this._clientAt(this._connOf(w));
             const base = { target: this.target, klass: w.class || 'content', z: w.z || 0, x: w.x, y: w.y, w: w.w, h: w.h };
             // g01-apps: now playing draws over the map window's cut-out (cluster-render 0.8.29), its glow over BMW's own
-            if (w.type === 'nowplaying') base.cut = false;
+            // and so does any widget with "cut": false (G01 map's speed, over the map's corner)
+            if (w.type === 'nowplaying' || w.cut === false) base.cut = false;
             if (IMAGE_TYPES[w.type]) ref = c.image(Object.assign({ iw: w.w, ih: w.h }, base));
             else {
                 ref = c.effect(Object.assign({ fs: w.type === 'swatch' ? calibration.SWATCH : shaders[w.type] }, base));
@@ -1677,11 +1678,11 @@ class HudApp {
         const w = x.w;
         if (!mapMask) mapMask = require('./mapmask');
         this.masks = this.masks || new Map();
-        const key = x.ci + ':' + JSON.stringify([w.poly, w.x, w.y, w.w, w.h]);
+        const key = x.ci + ':' + JSON.stringify([w.poly, w.x, w.y, w.w, w.h, w.sharp]);
         let m = this.masks.get(key);
         if (!m) {
             const t0 = Date.now();
-            const d = mapMask.build(w.poly, { x: w.x, y: w.y, w: w.w, h: w.h }, 2, 48);
+            const d = mapMask.build(w.poly, { x: w.x, y: w.y, w: w.w, h: w.h }, 2, 48, w.sharp);
             const ref = x.c.asset({ target: this.target, format: 'r8', w: d.w, h: d.h, sampling: 'bilinear' });
             if (!ref) { this.log.warn('widget "' + w.id + '": mask asset refused (' + d.w + 'x' + d.h + ')'); return; }
             x.c.pixels(ref, null, d.buf);
@@ -1894,6 +1895,16 @@ class HudApp {
                 const f = w.fit.find((n) => has(n) && textRaster.measure(s, n, w.spacing) <= w.w) || w.fit[w.fit.length - 1];
                 offsetY = textRaster.loadFont(w.font).metrics.baseline - textRaster.loadFont(f).metrics.baseline;
                 font = f;
+            }
+            if (w.halo === 'black') {   // g01-apps: the now-playing box's glow to black round the letters, centred
+                if (!npWidget) npWidget = require('./np_widget.js');
+                const hb = Buffer.alloc(w.w * w.h * 4), L = npWidget.lineInk(s, font);
+                if (L) {
+                    const g = isNum(w.glowPx) ? w.glowPx : npWidget.GLOW;
+                    npWidget.drawLine(hb, w.w, w.h, L, Math.round(w.w / 2 - L.w / 2), Math.round(w.h / 2 - (L.top + L.bottom) / 2), color(this.theme, role), g);
+                }
+                this._blitDiff(x, hb);
+                return;
             }
             const buf = textRaster.drawText(w.w, w.h, s, {
                 font, offsetY, color: color(this.theme, role), align: w.align, spacing: w.spacing,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.38 (g01-apps): Patch writes 1152x640 at 146x81 mm with the safe area 400x580+376+28, the map from the screen's top and the turn card level with the gauges' tops; the 0.6.37 patch is prompted to patch again.
+
 0.6.37 (g01-apps): Patch writes 1152x608 at 146x77 mm, so the map ends above BMW's gear letter (covering it made the cluster blank a box in the tach); the 0.6.36 patch is prompted to patch again.
 
 0.6.36 (g01-apps): Patch writes the safe area 400x648 at 376,24, the turn card below "G01 map"'s faded top edge; the 0.6.35 patch is prompted to patch again.

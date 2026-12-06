@@ -159,13 +159,15 @@ var SHIPPED = {
 /* g01-apps (0.14.43): 1152x608 at 146x77 mm, the panel's y 32-640 (map_rect 384,32,1152,608): the map's
  * layer must end above BMW's gear letter (D at cluster y 660-702, x 1372-1403): covered, the cluster blanks a
  * box in the tach. */
-var RES_DEFAULT = { w: 1152, h: 608, mmw: 146, mmh: 77 };
+/* g01-apps (0.14.44): 1152x640 at 146x81 mm, the panel's y 0-640 (map_rect 384,0,1152,640): the turn card's top
+ * level with the speedo's and tach's tops (cluster y 38). */
+var RES_DEFAULT = { w: 1152, h: 640, mmw: 146, mmh: 81 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
  * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
  * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
  * 138x61 mm, are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 87], [146, 91], [138, 87], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 77], [146, 87], [146, 91], [138, 87], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The
@@ -180,7 +182,7 @@ var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 87], [146, 91], [138, 8
 /* g01-apps: 400 wide at 376, centred in the picture (the cluster's middle in
  * Cluster Themes' "G01 map"): the turn card and the arrival-time bar are about
  * as wide as the safe area, so they fit the map's top and bottom columns. */
-var SAFE_DEFAULT = { x: 376, y: 24, w: 400, h: 552 };   /* from 24 px down (the turn card below "G01 map"'s faded top edge) to 576, the arrival bar above its flat bottom (cluster y 630) */
+var SAFE_DEFAULT = { x: 376, y: 28, w: 400, h: 580 };   /* g01-apps (0.14.44): the turn card from cluster y 38; the arrival bar where it was (to 608) */ //   /* from 24 px down (the turn card below "G01 map"'s faded top edge) to 576, the arrival bar above its flat bottom (cluster y 630) */
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

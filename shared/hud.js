@@ -1879,7 +1879,11 @@ class HudApp {
             const t = this.tracks ? this.tracks.track() : null;
             let pos = t ? t.position : null;
             if (t && pos !== null && pos !== undefined && t.playing && t.positionAt) pos = Math.min(t.duration || Infinity, pos + (now - t.positionAt));
-            const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover, this.log, this._trackSince(x, t)) : null;
+            // g01-apps: a track naming no cover looks in the folder BMW's last named one was in (BMW can still write
+            // its art there): any cover written since the track changed
+            if (t && t.cover) x.coverDir = String(t.cover).replace(/\/[^/]*$/, '');
+            const coverFile = t ? (t.cover || (x.coverDir ? x.coverDir + '/cover_none_named' : '')) : '';
+            const art = t ? npWidget.cover(coverFile, w.art || 100, x.cover, this.log, this._trackSince(x, t)) : null;
             // g01-apps: said once a track when BMW names no cover file for it (CarPlay can still show the art: the
             // phone draws that; the file is a copy it sends BMW's media player, which may never come)
             if (t && !t.cover && x.noCoverFor !== t.title + '|' + t.artist) {

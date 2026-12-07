@@ -12,6 +12,7 @@
  * Widget fields: "art" (the cover's side, px; 100), "titleFont" ("np_title"), "artistFont" ("np_artist").
  */
 const fs = require('fs');
+const path = require('path');
 const textRaster = require('./hud_text');
 const { NowPlaying } = require('./nowplaying.js');
 let decode = null;
@@ -44,8 +45,14 @@ class TrackSource {
 }
 
 /** The cover file as side x side RGBA (area-averaged), or null; cache: { key, px } kept by the caller. */
-function cover(file, side, cache, log) {
+function cover(file, side, cache, log, since) {
     if (!file) return null;
+    // g01-apps: BMW sometimes names a cover it never writes (cover_..._4.jpg: ENOENT) and writes the art as the
+    // next one (_5); the newest cover in that folder, written since the track's metadata changed, stands in
+    if (since && !fs.existsSync(String(file))) {
+        const alt = newestCover(String(file), since);
+        if (alt) file = alt;
+    }
     const why = (s) => {
         // said once a file and reason, tried again after RETRY_MS (BMW may still be writing it)
         cache.failedAt = Date.now();
@@ -84,6 +91,20 @@ function cover(file, side, cache, log) {
     cache.failedAt = 0;
     if (log) log.info('now playing: cover ' + img.width + 'x' + img.height + ' from ' + file);
     return out;
+}
+
+/** The newest file beside `file` with its first word ("cover_..."), modified at or after `since` - 10 s; else ''. */
+function newestCover(file, since) {
+    try {
+        const dir = path.dirname(file), base = path.basename(file), pre = base.split(/[_.-]/)[0];
+        let best = '', bt = 0;
+        fs.readdirSync(dir).forEach((n) => {
+            if (n.indexOf(pre) !== 0 || n === base) return;
+            const st = fs.statSync(path.join(dir, n));
+            if (st.isFile() && st.mtimeMs > bt) { bt = st.mtimeMs; best = path.join(dir, n); }
+        });
+        return best && bt >= since - 10000 ? best : '';
+    } catch (e) { return ''; }
 }
 
 /** Distance outside a rounded rect (x, y, w, h, r) from a pixel's centre; <= 0 inside. */

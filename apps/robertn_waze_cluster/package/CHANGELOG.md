@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.41 (g01-apps): Patch tells CarPlay 175x97 mm, 20% smaller (0.6.40's 10% changed nothing); prompted to patch again.
+
 0.6.40 (g01-apps): Patch tells CarPlay 162x90 mm, so its turn card, arrival bar and map draw 10% smaller; the 0.6.39 patch is prompted to patch again.
 
 0.6.39 (g01-apps): Patch writes the safe area 400x594+376+14, the turn card 14 px higher; the 0.6.38 patch is prompted to patch again.

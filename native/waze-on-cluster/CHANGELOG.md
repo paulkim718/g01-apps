@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.14.47 (g01-apps): CarPlay told 175x97 mm (20% more than 146x81); 0.14.46's 10% changed nothing.
+
 0.14.46 (g01-apps): CarPlay told 162x90 mm (was 146x81) for the same 1152x640: its cards, text and map 10% smaller.
 
 0.14.45 (g01-apps): safe area 400x594+376+14: the turn card 14 px higher (its top at cluster y 24); the arrival bar where it was.

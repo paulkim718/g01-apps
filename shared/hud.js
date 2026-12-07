@@ -1695,6 +1695,13 @@ class HudApp {
      * g01-apps: a "mapmask" widget's distance picture (shared/mapmask.js) as an R8 asset its shader samples, made
      * once per outline and connection; "mode" cut (erase outside) or fade (black inside the edge, "fade" px).
      */
+    /** g01-apps: when the track (title, artist) last changed: the playing position's updates don't count. */
+    _trackSince(x, t) {
+        const k = t.title + '|' + t.artist;
+        if (x.trackKey !== k) { x.trackKey = k; x.trackAt = Date.now(); }
+        return x.trackAt;
+    }
+
     _mapMask(x) {
         const w = x.w;
         if (!mapMask) mapMask = require('./mapmask');
@@ -1872,7 +1879,7 @@ class HudApp {
             const t = this.tracks ? this.tracks.track() : null;
             let pos = t ? t.position : null;
             if (t && pos !== null && pos !== undefined && t.playing && t.positionAt) pos = Math.min(t.duration || Infinity, pos + (now - t.positionAt));
-            const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover, this.log, t.at) : null;
+            const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover, this.log, this._trackSince(x, t)) : null;
             // g01-apps: said once a track when BMW names no cover file for it (CarPlay can still show the art: the
             // phone draws that; the file is a copy it sends BMW's media player, which may never come)
             if (t && !t.cover && x.noCoverFor !== t.title + '|' + t.artist) {

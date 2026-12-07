@@ -48,11 +48,15 @@ class TrackSource {
 function cover(file, side, cache, log, since) {
     if (!file) return null;
     // g01-apps: BMW sometimes names a cover it never writes (cover_..._4.jpg: ENOENT) and writes the art as the
-    // next one (_5); the newest cover in that folder, written since the track's metadata changed, stands in
-    if (since && !fs.existsSync(String(file))) {
-        const alt = newestCover(String(file), since);
+    // next one (_5); the newest cover in that folder, written since the track changed, stands in. Once a picture is
+    // had for a named file it is kept while that name stays, even when the file it came from goes (BMW clears them).
+    const named = String(file);
+    if (since && !fs.existsSync(named)) {
+        if (cache.named === named && cache.px) return cache.px;
+        const alt = newestCover(named, since);
         if (alt) file = alt;
     }
+    if (cache.named !== named) { cache.named = named; cache.namedPx = null; }
     const why = (s) => {
         // said once a file and reason, tried again after RETRY_MS (BMW may still be writing it)
         cache.failedAt = Date.now();

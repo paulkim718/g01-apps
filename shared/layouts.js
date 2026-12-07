@@ -75,7 +75,15 @@ class Layouts {
         // Warn (never refuse) about widgets the driver cannot see: under the hood, under BMW's
         // gear box or belt light on the cluster, outside the windshield window on the HUD.
         const target = this.size[0] === 1920 ? 'panel' : 'hud';
-        visible.check(raw.widgets, target).forEach((w) => this.log.warn('layout "' + name + '": ' + w));
+        // once a layout and warning: load() runs again and again (hud.js reads a layout's slots often), and these
+        // flooded the QR log, pushing every other line out of it (g01-apps, 2026-12)
+        if (!this.warned) this.warned = new Set();
+        visible.check(raw.widgets, target).forEach((w) => {
+            const k = name + '|' + w;
+            if (this.warned.has(k)) return;
+            this.warned.add(k);
+            this.log.warn('layout "' + name + '": ' + w);
+        });
         return raw;
     }
 

@@ -1873,6 +1873,12 @@ class HudApp {
             let pos = t ? t.position : null;
             if (t && pos !== null && pos !== undefined && t.playing && t.positionAt) pos = Math.min(t.duration || Infinity, pos + (now - t.positionAt));
             const art = t ? npWidget.cover(t.cover, w.art || 100, x.cover, this.log) : null;
+            // g01-apps: said once a track when BMW names no cover file for it (CarPlay can still show the art: the
+            // phone draws that; the file is a copy it sends BMW's media player, which may never come)
+            if (t && !t.cover && x.noCoverFor !== t.title + '|' + t.artist) {
+                x.noCoverFor = t.title + '|' + t.artist;
+                this.log.warn('now playing: no cover file named for "' + t.title + '" (' + (t.from || '?') + ')');
+            }
             const bar = t && t.duration > 0 && pos !== null && pos !== undefined ? Math.round(200 * pos / t.duration) : -1;
             const key = t ? [t.title, t.artist, x.cover.key || '', art ? 1 : 0, bar].join('|') : '';
             if (!force && key === x.last) return;

@@ -103,7 +103,7 @@ const RESTART_FAILED = { refused: 'not accepted', stayed: 'the head unit stayed 
 const SIZE = '1152x640';   /* g01-apps (0.6.38): from the screen's top, the turn card level with the gauges' tops; g01-apps: ends above BMW's gear letter, never to be covered; the map slot shows its bottom 480 px, cropped off (carplay_patch.js RES_DEFAULT, waze-on-cluster.conf src_crop) */
 /* The safe area CarPlay's Patch button writes: where the phone keeps its guidance UI,
  * inside the part of the map the gauges leave visible. */
-const SAFE = '400x580+376+28';   /* g01-apps: centred, the turn card and arrival-time bar as narrow as G01 map's columns (carplay_patch.js SAFE_DEFAULT) */
+const SAFE = '400x594+376+14';   /* g01-apps: centred, the turn card and arrival-time bar as narrow as G01 map's columns (carplay_patch.js SAFE_DEFAULT) */
 /* g01-apps: the physical size the Patch button writes with SIZE (carplay_patch.js RES_DEFAULT); a
  * patchd that reports it ("mm") and another one is outdated */
 const MM = '146x81';   /* g01-apps: 7.9 px/mm, as 1088x480 at 138x61 (carplay_patch.js RES_DEFAULT) */

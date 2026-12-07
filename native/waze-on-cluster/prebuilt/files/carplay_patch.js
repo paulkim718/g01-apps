@@ -182,7 +182,7 @@ var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 77], [146, 87], [146, 9
 /* g01-apps: 400 wide at 376, centred in the picture (the cluster's middle in
  * Cluster Themes' "G01 map"): the turn card and the arrival-time bar are about
  * as wide as the safe area, so they fit the map's top and bottom columns. */
-var SAFE_DEFAULT = { x: 376, y: 28, w: 400, h: 580 };   /* g01-apps (0.14.44): the turn card from cluster y 38; the arrival bar where it was (to 608) */ //   /* from 24 px down (the turn card below "G01 map"'s faded top edge) to 576, the arrival bar above its flat bottom (cluster y 630) */
+var SAFE_DEFAULT = { x: 376, y: 14, w: 400, h: 594 };   /* g01-apps (0.14.45): the turn card from cluster y 24 (0.14.44: 38); the arrival bar where it was (to 608) */ //   /* from 24 px down (the turn card below "G01 map"'s faded top edge) to 576, the arrival bar above its flat bottom (cluster y 630) */
 var EDITS = ['variant', 'sink', 'selfstart', 'res'];
 var URL_EDITS = ['mapurl', 'showui'];
 

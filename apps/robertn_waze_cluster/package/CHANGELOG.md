@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+0.6.40 (g01-apps): Patch tells CarPlay 162x90 mm, so its turn card, arrival bar and map draw 10% smaller; the 0.6.39 patch is prompted to patch again.
+
 0.6.39 (g01-apps): Patch writes the safe area 400x594+376+14, the turn card 14 px higher; the 0.6.38 patch is prompted to patch again.
 
 0.6.38 (g01-apps): Patch writes 1152x640 at 146x81 mm with the safe area 400x580+376+28, the map from the screen's top and the turn card level with the gauges' tops; the 0.6.37 patch is prompted to patch again.

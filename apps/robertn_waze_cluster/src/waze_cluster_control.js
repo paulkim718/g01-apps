@@ -106,7 +106,7 @@ const SIZE = '1152x640';   /* g01-apps (0.6.38): from the screen's top, the turn
 const SAFE = '400x594+376+14';   /* g01-apps: centred, the turn card and arrival-time bar as narrow as G01 map's columns (carplay_patch.js SAFE_DEFAULT) */
 /* g01-apps: the physical size the Patch button writes with SIZE (carplay_patch.js RES_DEFAULT); a
  * patchd that reports it ("mm") and another one is outdated */
-const MM = '146x81';   /* g01-apps: 7.9 px/mm, as 1088x480 at 138x61 (carplay_patch.js RES_DEFAULT) */
+const MM = '162x90';   /* g01-apps (0.6.40): 7.1 px/mm, CarPlay's cards and text 10% smaller (0.6.39: 146x81, 7.9 px/mm; carplay_patch.js RES_DEFAULT) */
 /* The HUD map's size: HUD_STEP_PCT steps from HUD_MIN_PCT to HUD_MAX_PCT (85 %, the widest the HUD shows
  * whole), HUD_SIZE_STEPS of them. Standard (0) counts as HUD_STANDARD_PCT, about what the fitted box is. */
 const HUD_MIN_PCT = 30, HUD_MAX_PCT = 85, HUD_STEP_PCT = 5, HUD_STANDARD_PCT = 57;

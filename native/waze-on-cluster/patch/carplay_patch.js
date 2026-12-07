@@ -161,13 +161,14 @@ var SHIPPED = {
  * box in the tach. */
 /* g01-apps (0.14.44): 1152x640 at 146x81 mm, the panel's y 0-640 (map_rect 384,0,1152,640): the turn card's top
  * level with the speedo's and tach's tops (cluster y 38). */
-var RES_DEFAULT = { w: 1152, h: 640, mmw: 146, mmh: 81 };
+/* 0.14.46: 162x90 mm, 10% more than 146x81, so CarPlay draws its cards, text and map 10% smaller. */
+var RES_DEFAULT = { w: 1152, h: 640, mmw: 162, mmh: 90 };
 /* g01-apps: the physical size has to have the picture's shape, or the phone
  * draws for pixels that are not square (with 1088x660 at 138x61 mm it squashed
  * everything 1.37x tall, the map stretched, the turn banner flat). 138x83 mm
  * keeps 1088x480's 7.9 px/mm. Earlier geometries of this tool, at 138x84 and
  * 138x61 mm, are still known as ours. */
-var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 77], [146, 87], [146, 91], [138, 87], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
+var OURS_MM = [[RES_DEFAULT.mmw, RES_DEFAULT.mmh], [146, 81], [146, 77], [146, 87], [146, 91], [138, 87], [138, 83], [138, 61], [188, 83], [111, 83], [138, 84]];
 /* The default safe area in the 1088x480 frame (PATCH.md "Safe area"): x
  * from BMW's own IC_MID safe area (which lies inside the map area), y from
  * below the native model badge. Other --res sizes scale it. The

@@ -1877,7 +1877,7 @@ class HudApp {
             // phone draws that; the file is a copy it sends BMW's media player, which may never come)
             if (t && !t.cover && x.noCoverFor !== t.title + '|' + t.artist) {
                 x.noCoverFor = t.title + '|' + t.artist;
-                this.log.warn('now playing: no cover file named for "' + t.title + '" (' + (t.from || '?') + ')');
+                this.log.warn('now playing: no cover file named for "' + t.title + '" (' + (t.from || '?') + '); keys: ' + (t.keys || '?'));
             }
             const bar = t && t.duration > 0 && pos !== null && pos !== undefined ? Math.round(200 * pos / t.duration) : -1;
             const key = t ? [t.title, t.artist, x.cover.key || '', art ? 1 : 0, bar].join('|') : '';

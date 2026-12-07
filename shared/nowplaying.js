@@ -98,6 +98,19 @@ function normalize(v, depth) {
     return o;
 }
 
+/**
+ * g01-apps: the cover's file in a track's metadata: COVER_FILE, else any key naming a cover / art / image / picture
+ * whose value is a file path (or a file:// URL). BMW's own media tile can show art whose track names no COVER_FILE.
+ */
+function coverOf(m) {
+    const ks = Object.keys(m);
+    const path = (v) => typeof v === 'string' && /^(file:\/\/)?\//.test(v.trim()) ? decodeURI(v.trim().replace(/^file:\/\//, '')) : '';
+    const first = ks.filter((k) => /^cover_?file$/i.test(k)).map((k) => path(m[k]) || (typeof m[k] === 'string' ? m[k].trim() : ''))[0];
+    if (first) return first;
+    for (const k of ks) if (/cover|art(work)?\b|album_?art|image|picture|thumb/i.test(k) && path(m[k])) return path(m[k]);
+    return '';
+}
+
 /** Every leaf (string, number, boolean) of a value: [[path, value]], at most MAX_LEAVES. */
 function leaves(v, pre, out, depth) {
     out = out || [];
@@ -265,7 +278,8 @@ class NowPlaying {
             const playing = /PLAY$/.test(o.state || '') && o.speed !== 0;
             const t = o.time && typeof o.time === 'object' ? o.time : null;
             const r = {
-                title: title, artist: pick(/^artist$/i), album: pick(/^album$/i), cover: pick(/^cover_?file$/i),
+                title: title, artist: pick(/^artist$/i), album: pick(/^album$/i), cover: coverOf(m),
+                keys: Object.keys(m).map((k) => k + (typeof m[k] === 'string' && /cover|art|image|pic|thumb|icon/i.test(k) ? '=' + m[k].slice(0, 80) : '')).join(' '),
                 duration: t && t.total > 0 ? Number(t.total) : null,
                 position: t && t.elapsed >= 0 ? Number(t.elapsed) : null, positionAt: o.timeAt || o.metaAt,
                 playing: playing, state: o.state || '', at: Math.max(o.metaAt || 0, o.timeAt || 0), from: o.metaKey, direct: true,

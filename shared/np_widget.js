@@ -52,9 +52,11 @@ function cover(file, side, cache, log, since) {
     // had for a named file it is kept while that name stays, even when the file it came from goes (BMW clears them).
     const named = String(file);
     if (since && !fs.existsSync(named)) {
-        if (cache.named === named && cache.px) return cache.px;
+        // only a cover written after the track changed (BMW writes the new art after the new metadata; one from up
+        // to 10 s before was the last track's), and looked for again each time, so the newest wins
         const alt = newestCover(named, since);
         if (alt) file = alt;
+        else if (cache.named === named && cache.px) return cache.px;
     }
     if (cache.named !== named) { cache.named = named; cache.namedPx = null; }
     const why = (s) => {
@@ -97,7 +99,7 @@ function cover(file, side, cache, log, since) {
     return out;
 }
 
-/** The newest file beside `file` with its first word ("cover_..."), modified at or after `since` - 10 s; else ''. */
+/** The newest file beside `file` with its first word ("cover_..."), modified at or after `since` - 1 s; else ''. */
 function newestCover(file, since) {
     try {
         const dir = path.dirname(file), base = path.basename(file), pre = base.split(/[_.-]/)[0];
@@ -107,7 +109,7 @@ function newestCover(file, since) {
             const st = fs.statSync(path.join(dir, n));
             if (st.isFile() && st.mtimeMs > bt) { bt = st.mtimeMs; best = path.join(dir, n); }
         });
-        return best && bt >= since - 10000 ? best : '';
+        return best && bt >= since - 1000 ? best : '';
     } catch (e) { return ''; }
 }
 

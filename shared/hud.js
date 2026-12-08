@@ -1911,23 +1911,30 @@ class HudApp {
             // g01-apps: a bar leaning "slope" px right per px down, level ends at screen y "top" and "bottom", its
             // top-left corner at screen x "x0", "bw" wide; filled from the bottom to "of" (a raw value in %, 0..100),
             // "color" (red, the theme's hot, over "redAbove"), on a dark track, with a glow to black round it
+            // "bars": [{ x0, of, color }] side by side in one widget, each "bw" wide: the gaps between them solid black and
+            // one glow round them all (two widgets' glows dimmed each other's bars)
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
-            const v = this._raw(w.of), pct = isNum(v) ? Math.max(0, Math.min(100, v)) : 0;
-            const red = pct > (isNum(w.redAbove) ? w.redAbove : 90);
-            const fillY = Math.round((w.bottom - (w.bottom - w.top) * pct / 100) * 2) / 2;
-            const key = fillY + '|' + red;
+            const bars = w.bars || [{ x0: w.x0, of: w.of, color: w.color }];
+            const st = bars.map((b) => {
+                const v = this._raw(b.of), pct = isNum(v) ? Math.max(0, Math.min(100, v)) : 0;
+                return { pct, red: pct > (isNum(w.redAbove) ? w.redAbove : 90), fillY: Math.round((w.bottom - (w.bottom - w.top) * pct / 100) * 2) / 2 };
+            });
+            const key = st.map((s) => s.fillY + ',' + s.red).join('|');
             if (!force && key === x.last) return;
             x.last = key; x.lastPaint = now;
             if (!mapMask) mapMask = require('./mapmask');
-            const g = isNum(w.glowPx) ? w.glowPx : 14;
+            const g = isNum(w.glowPx) ? w.glowPx : 14, k = w.slope || 0, H2 = w.bottom - w.top, rect = { x: w.x, y: w.y, w: w.w, h: w.h };
+            const quad = (x0, bw) => [[x0, w.top], [x0 + bw, w.top], [x0 + bw + k * H2, w.bottom], [x0 + k * H2, w.bottom]];
             if (!x.sd) {
-                const k = w.slope || 0, p = [[w.x0, w.top], [w.x0 + w.bw, w.top], [w.x0 + w.bw + k * (w.bottom - w.top), w.bottom], [w.x0 + k * (w.bottom - w.top), w.bottom]];
-                x.sd = mapMask.signed(p, { x: w.x, y: w.y, w: w.w, h: w.h }, 1, g + 2);
+                const lo = Math.min(...bars.map((b) => b.x0)), hi = Math.max(...bars.map((b) => b.x0)) + w.bw;
+                x.sd = mapMask.signed(quad(lo, hi - lo), rect, 1, g + 2);                 // the band: black and the glow
+                x.bsd = bars.map((b) => mapMask.signed(quad(b.x0, w.bw), rect, 1, 2));  // each bar
             }
-            const fc = red ? color(this.theme, 'hot') : color(this.theme, w.color || 'fg'), tc = color(this.theme, w.track || [60, 64, 72]);
+            const tc = color(this.theme, w.track || [60, 64, 72]);
+            const fc = bars.map((b, i) => st[i].red ? color(this.theme, 'hot') : color(this.theme, b.color || 'fg'));
             const buf = Buffer.alloc(w.w * w.h * 4);
             for (let py = 0; py < w.h; py++) {
-                const sy = w.y + py + 0.5, col = sy >= fillY ? fc : tc;
+                const sy = w.y + py + 0.5;
                 for (let px = 0; px < w.w; px++) {
                     const p = py * w.w + px, d = x.sd.d[p], q = p * 4;
                     const a = Math.max(0, Math.min(1, 0.5 - d));
@@ -1935,7 +1942,14 @@ class HudApp {
                     if (d > 0) { const f = Math.max(0, 1 - d / g); gl = f * f * (3 - 2 * f) * 0.95; }
                     const A = a + gl * (1 - a);
                     if (A <= 0) continue;
-                    buf[q] = Math.round(col[0] * a / A); buf[q + 1] = Math.round(col[1] * a / A); buf[q + 2] = Math.round(col[2] * a / A);
+                    let r = 0, gg = 0, bb = 0;   // black between the bars
+                    for (let i = 0; i < bars.length; i++) {
+                        const c = Math.max(0, Math.min(1, 0.5 - x.bsd[i].d[p]));
+                        if (c <= 0) continue;
+                        const col = sy >= st[i].fillY ? fc[i] : tc;
+                        r += col[0] * c; gg += col[1] * c; bb += col[2] * c;
+                    }
+                    buf[q] = Math.min(255, Math.round(r * a / A)); buf[q + 1] = Math.min(255, Math.round(gg * a / A)); buf[q + 2] = Math.min(255, Math.round(bb * a / A));
                     buf[q + 3] = Math.round(A * 255);
                 }
             }

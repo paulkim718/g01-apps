@@ -392,7 +392,7 @@
       ]
     },
     {
-      "id": "hpbar",
+      "id": "ptbars",
       "type": "slantbar",
       "own": true,
       "cut": false,
@@ -408,37 +408,25 @@
       "redAbove": 90,
       "glowPx": 14,
       "rate": 125,
-      "x0": 454.9,
-      "of": "powerPct",
-      "color": [
-        20,
-        205,
-        245
-      ]
-    },
-    {
-      "id": "tqbar",
-      "type": "slantbar",
-      "own": true,
-      "cut": false,
-      "z": 5,
-      "x": 438,
-      "y": 430,
-      "w": 134,
-      "h": 184,
-      "top": 446,
-      "bottom": 598,
-      "bw": 13,
-      "slope": 0.43333,
-      "redAbove": 90,
-      "glowPx": 14,
-      "rate": 125,
-      "x0": 475.9,
-      "of": "torquePct",
-      "color": [
-        235,
-        238,
-        242
+      "bars": [
+        {
+          "x0": 454.9,
+          "of": "powerPct",
+          "color": [
+            20,
+            205,
+            245
+          ]
+        },
+        {
+          "x0": 475.9,
+          "of": "torquePct",
+          "color": [
+            235,
+            238,
+            242
+          ]
+        }
       ]
     },
     {
@@ -565,7 +553,7 @@
       "y": 265,
       "w": 480,
       "h": 180,
-      "text": "{{speed}}",
+      "text": "{{speed1}}",
       "font": "g_speed",
       "halo": "black",
       "glowPx": 26,

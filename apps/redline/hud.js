@@ -91,6 +91,27 @@ const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
  * rpmShow (optional): the rpm drawn, between samples moved on along the climb (the HUD smooths it);
  * the count, the flash and the limiter go by it, the climb rate only by the real samples (rpm).
  */
+/**
+ * Engine braking, for Ramp's brake icon (2026-12-08): on once the engine's torque has stayed under BRAKE_ON_NM for
+ * BRAKE_HOLD_MS in a gear above BRAKE_RPM; off once it has stayed over BRAKE_OFF_NM (or the revs under BRAKE_RPM_OFF,
+ * or no gear, or no torque) as long, so it doesn't flicker. step(torque Nm or null, data { rpm, gear }, now) -> on.
+ */
+const BRAKE_ON_NM = -10, BRAKE_OFF_NM = -5, BRAKE_RPM = 1200, BRAKE_RPM_OFF = 1100, BRAKE_HOLD_MS = 300;
+function engineBrakeWatch() {
+    let on = false, since = null;
+    return {
+        step(tq, d, now) {
+            const gear = d && isNum(d.gear) && d.gear >= 1, rpm = d && isNum(d.rpm) ? d.rpm : 0;
+            const want = on ? !(!isNum(tq) || !gear || tq > BRAKE_OFF_NM || rpm < BRAKE_RPM_OFF) : isNum(tq) && gear && tq < BRAKE_ON_NM && rpm > BRAKE_RPM;
+            if (want === on) { since = null; return on; }
+            if (since === null) since = now;
+            // gone at once when the torque stops coming (no stale icon)
+            if (now - since >= BRAKE_HOLD_MS || (on && !isNum(tq))) { on = want; since = null; }
+            return on;
+        },
+        on: () => on,
+    };
+}
 function shiftCue(st, rpm, tMs, shift, redline, leadMs, gear, rpmShow, revFrom) {
     if (!isNum(rpm)) { st.rate = 0; st.on = false; st.fall = null; return { from: shift - 1500, at: shift, shift: false, limiter: false, rate: 0, fallSince: null }; }
     // Shift lights as a plain rev bar (setting lightMode "rev", issue #133): an even count from revFrom to the
@@ -846,6 +867,7 @@ function changedBoxes(a, b, w) {
 function start(ctx, src) {
     const settings = ctx.settings, log = ctx.log;
     let cr = null, layer = 0, shown = '', lastTarget = '', timer = null, blink = false;
+    const brakeWatch = engineBrakeWatch();
     let target = null;                                           // { state, holder, disabled } of 'hud'
     const cueState = {};
     let lastDemo = null;
@@ -1153,11 +1175,13 @@ function start(ctx, src) {
         blink = cue.shift || cue.limiter ? Math.floor(now / BLINK_MS) % 2 === 0 : true;
         const gb = src.gearbox ? src.gearbox.value() : null;
         const mode = src.mode ? src.mode() : null;
+        const engineBrake = brakeWatch.step(src.engineTorque ? src.engineTorque() : null, d, now);
         return {
             d: isNum(show) && show !== d.rpm ? Object.assign({}, d, { rpm: show }) : d, shift: sp.rpm, cold: !!sp.cold, redline: redline, max: src.maxRpm(), blink: blink, cue: cue,
             down: src.downshift ? src.downshift() : 0,
             peak: o.peak ? (src.peak ? src.peak() : 0) : 0,
             chip: chipNow(o, now),
+            engineBrake: engineBrake,
             shake: o.shake && cue.limiter ? SHAKE[Math.floor(now / 100) % SHAKE.length] : null,
             readouts: readouts(d, gb, sp, o),
             boostBar: o.boostBar ? { v: src.boost ? src.boost() : null, min: o.boostMin, max: o.boostMax } : null,
@@ -1432,7 +1456,7 @@ function start(ctx, src) {
         // the revs, the count-in and the peak only move the lights, the bar and the 7-segment digits: without them
         // (both switched off) the picture is the text, keyed by the readouts' values
         const moving = o.lights || o.bar !== false || o.style === 'digital' || o.style === 'vfd';
-        return [moving && isNum(d.rpm) ? Math.round(d.rpm / step) : '-', gearText(d), f.down || 0, c.shift, c.limiter, (c.shift || c.limiter) ? f.blink : '',
+        return [moving && isNum(d.rpm) ? Math.round(d.rpm / step) : '-', gearText(d), f.engineBrake ? 'eb' : '', f.down || 0, c.shift, c.limiter, (c.shift || c.limiter) ? f.blink : '',
             moving ? Math.round(c.from / 25) : '', moving ? Math.round(c.at / 25) : '', f.shift, f.redline, f.max, moving ? Math.round((f.peak || 0) / 25) : '',
             f.chip ? f.chip.verdict + (f.chip.text || '') + age : '', f.shake ? f.shake.join(',') : '', f.mode || '',
             f.readouts.map((r) => r.label + r.value + r.tone + (r.tyres ? r.tyres.join('/') : '')).join(','),
@@ -1585,4 +1609,4 @@ function start(ctx, src) {
 }
 
 // writeAtomic: kept here too (it moved to files.js in 2.0) for code that calls Hud.writeAtomic
-module.exports = { start, drawMeasurePattern, drawTestPattern, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, rampListPlaceOf, coldListPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown };
+module.exports = { start, drawMeasurePattern, drawTestPattern, revOf, writeAtomic, navPlaceOf, boostBarPlaceOf, rampListPlaceOf, coldListPlaceOf, BMW_SPEED, GLASS, sceneOf, useScene, scene: () => SCENE, optsFrom, PROFILE_KEYS, SETUPS, profileOf, comfortMode, setupMode, profileView, setComfortMode, setSetupMode, migrateProfiles, reactionMs, gearFontOf, M_STYLES, placeOf, outsideGlass, readoutsFor, rpmItem, electricalItems, electricalWants, MAX_READOUTS, METER_STYLES, driveModeOf, mSetupEngineModeOf, latestMode, calmFor, calmOpts, demoAt, DEMO_MS, demoFrame, shiftCue, drawDown, engineBrakeWatch };

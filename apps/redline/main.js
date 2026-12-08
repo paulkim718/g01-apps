@@ -173,7 +173,8 @@ async function runRedline(ctx) {
         const tyres = new Tyres(log, settings);
         // engine torque for the shift map, with its time: put() keeps the last value when the signal
         // goes invalid, so a stale torque would be paired with new rpm and inflate the curve
-        const torque = { v: null, t: 0 };
+        // (s: signed, below 0 while the engine brakes the car; v floors it at 0 for the curve)
+        const torque = { v: null, s: null, t: 0 };
         // boost from the iDrive sport display (bar, raw x 0.01, 255 = none), for the HUD; shown only once
         // it has moved (some cars send a constant), as Car Vitals does
         const boost = { v: null, t: 0, first: null, moved: false };
@@ -195,7 +196,7 @@ async function runRedline(ctx) {
         const torqueWatch = { 'de.bmw.infotainment.drivingexcitement.FES': {
             statusActualValueTorque2: (v) => {
                 const raw = v && v.actualValueTorqueCrankshaft;
-                if (typeof raw === 'number' && raw < 4095) { torque.v = Math.max(0, raw * 0.5 - 1023.5); torque.t = Date.now(); }
+                if (typeof raw === 'number' && raw < 4095) { torque.s = raw * 0.5 - 1023.5; torque.v = Math.max(0, torque.s); torque.t = Date.now(); }
             },
             // the driving mode (Sport / Comfort / Eco Pro), for "In Comfort / Eco Pro" on the HUD
             statusFESVehicleDynamicSwitchHMI: (v) => {
@@ -1285,6 +1286,8 @@ async function runRedline(ctx) {
                 const dme = boostDme.value();
                 return how === 'dme' ? dme : dme !== null ? dme : fes;
             },
+            // engine torque with its sign (Nm; under 0: engine braking), under 0.5 s old (none from the demo data)
+            engineTorque: () => (car.data().demo || Date.now() - torque.t >= 500 ? null : torque.s),
             boostDme, boostFromDme: () => (settings.get('hudBoostSource') || 'auto') !== 'fes',
             // torque, pedal, g, outside for the extra readouts (none from the demo data)
             extras: () => (car.data().demo ? null : Object.assign(electrical.value(), { tyres: tyres.value() }, {

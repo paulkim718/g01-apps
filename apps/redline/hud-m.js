@@ -12,7 +12,7 @@
  *   dial  after E60 M5 (2005-10): a 3/4 dial round the gear, green / orange advance warning / red,
  *         a readout bottom right in the dial's orange-red
  */
-const { withAlpha } = require('./kit/canvas');
+const { withAlpha, rgba } = require('./kit/canvas');
 const Theme = require('./hud-theme');
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -687,6 +687,33 @@ function rampListRect(max) {
     return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };
 }
 /** A list's rows on its own canvas (w + pads wide; RAMP_LIST_W by default): label left, value right, in their tones. */
+// the brake icon's place right of the gear's middle and its size, in the tach picture's units
+const BRAKE_DX = 54, BRAKE_SIZE = 23.3;
+/**
+ * Is (u, v) on the brake icon? Units: the disc's radius 215, from its centre, v down. A disc with a ring cut round its
+ * hat and a hole in the middle; a caliper over its upper right, a gap between them (no dots on either).
+ */
+function inBrake(u, v) {
+    const r = Math.hypot(u, v), a = Math.atan2(v, u) * 180 / Math.PI;        // a: 0 right, -90 up
+    const cal = r >= 168 && r <= 250 && a >= -86 && a <= 8;
+    const calGap = r >= 146 && a >= -92 && a <= 14;
+    return cal || (r <= 215 && r > 42 && !calGap && !(r >= 96 && r <= 124));
+}
+/**
+ * The brake icon, its middle at (x, y) and size across (the drawing's units), drawn on the device's pixels (devOf),
+ * each pixel covered by 4 x 4 samples so its curves stay smooth at under 30 px.
+ */
+function brakeIcon(cv, x, y, size, c) {
+    c = rgba(c);
+    const D = devOf(cv), S = 4, n2 = S * S, px0 = D.X(x), py0 = D.Y(y), sz = size * D.k, k = 465 / sz;
+    const x0 = Math.floor(px0 - sz / 2) - 1, y0 = Math.floor(py0 - sz / 2) - 1, x1 = Math.ceil(px0 + sz / 2) + 1, y1 = Math.ceil(py0 + sz / 2) + 1;
+    for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
+        let n = 0;
+        // the shape's bounds: x -215..250, y -250..215, so its middle is (17.5, -17.5) from the disc's
+        for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) if (inBrake((px + (sx + 0.5) / S - px0) * k + 17.5, (py + (sy + 0.5) / S - py0) * k - 17.5)) n++;
+        if (n) D.cv.fillRect(px, py, 1, 1, [c[0], c[1], c[2], Math.round(c[3] * n / n2)]);
+    }
+}
 /** Opaque black on every clear pixel within r of a drawn one (a list's halo). */
 function halo(cv, r) {
     const W = cv.w, H = cv.h, d = cv.d, ink = new Uint8Array(W * H);
@@ -789,6 +816,9 @@ function drawRamp(cv, f, layer, h) {
         else cv.text(h.gearText(d), gx, foot, 42, gearC, { align: 'center', font: h.gearFont(o) });
     }
     if (f.mode && o.gear) cv.text(f.mode, gx + 22, gy + 11, 14, withAlpha(RC.text, 0.85), { font: 'bold' });
+    // engine braking (hud.js engineBrake): a brake disc in blue right of the gear, level with its middle; 28 px across
+    // on the glass at 120 % (2026-12-08)
+    if (f.engineBrake && o.gear) brakeIcon(cv, gx + BRAKE_DX, gy + 13.5, BRAKE_SIZE, h.P.cold);
     h.drawDown(cv, gx + 58, gy + 6, f.down || 0, 1, h.P.arrow);
     if (f.chip) grade(cv, gx + 90, gy + 20, f.chip, h.P, 22);
 }
@@ -949,4 +979,4 @@ function drawM(cv, f, layer, h) {
     const st = f.opts.style;
     if (st === 'arc') drawArc(cv, f, layer, h); else if (st === 'ramp') drawRamp(cv, f, layer, h); else if (st === 'pill') drawPill(cv, f, layer, h); else drawDial(cv, f, layer, h);
 }
-module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_MAIN_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_MAIN_N, RAMP_MAIN_H, RAMP_ROW, sqText, pxSqText };
+module.exports = { drawM, BOOST_BAR, drawBoostBar, RL, RP, rampScaleRight, rampMid, rampListRect, drawRampList, RAMP_LIST_W, RAMP_MAIN_W, RAMP_COLD_W, RAMP_LIST_PAD, RAMP_LIST_H, RAMP_LIST_N, RAMP_MAIN_N, RAMP_MAIN_H, RAMP_ROW, sqText, pxSqText, brakeIcon, BRAKE_DX, BRAKE_SIZE };

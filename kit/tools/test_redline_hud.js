@@ -398,10 +398,10 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     // the two lists: the main one (boost first, then rpm) centred under the gear, the cold-start one in the glass's upper left
     const set = { get: (k) => defs[k] }, t = Hud.placeOf(set), L = Hud.rampListPlaceOf(t, 8000), C = Hud.coldListPlaceOf();
     const items = Hud.readoutsFor({ rpm: 2400, oil: 48, coolant: 30 }, 40, 0.1, { rpm: 4500, cold: true }, o, {});
-    ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,GEARBOX,WATER,OIL', 'ramp: the main list boost then rpm; the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
+    ok(items.filter((i) => !i.coldStart).map((i) => i.label).join() === 'BOOST,RPM,TQ' && items.filter((i) => i.coldStart).map((i) => i.label).join() === 'LIMIT,GEARBOX,WATER,OIL', 'ramp: the main list boost then rpm (then TQ); the cold-start one limit and the temperatures (' + items.map((i) => i.label).join() + ')');
     ok(Math.abs(L.x + L.w / 2 - (t.x + M.rampMid(8000) * t.w / Draw.IW)) <= 1 && L.y > t.y + (M.RP.y0 + 18) * t.w / Draw.IW && L.y + L.h <= Hud.GLASS.y + Hud.GLASS.h, 'ramp: the main list centred under the gear, on the glass (' + JSON.stringify(L) + ')');
     ok(C.x === 128 && C.y === 108 && C.w === M.RAMP_COLD_W + 2 * M.RAMP_LIST_PAD, 'ramp: the cold-start list just inside the glass\'s upper left corner (' + JSON.stringify(C) + ')');
-    ok(L.w === M.RAMP_MAIN_W + 2 * M.RAMP_LIST_PAD && L.h === M.RAMP_MAIN_H && t.w === Math.round(Draw.IW * 1.2), 'ramp: the tach at 120 %, the main list 1:1, two rows (' + JSON.stringify(t) + ')');
+    ok(L.w === M.RAMP_MAIN_W + 2 * M.RAMP_LIST_PAD && L.h === M.RAMP_MAIN_H && t.w === Math.round(Draw.IW * 1.2), 'ramp: the tach at 120 %, the main list 1:1, two rows and the TQ one (' + JSON.stringify(t) + ')');
     // clear of the tach as drawn (its climb and the 0), its rows drawn in it
     const cc = new Canvas(C.w, C.h); cc.snapText = true;
     M.drawRampList(cc, [{ label: 'GEARBOX', value: '40°', tone: 'cold' }, { label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'WATER', value: '30°', tone: 'cold' }, { label: 'OIL', value: '48°', tone: 'cold' }], require(path.join(APP, 'hud-draw')).PALETTES.colour, o, M.RAMP_COLD_W);
@@ -416,7 +416,7 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
     T.drawWidget(tc, T.SAMPLE, T.widgetOf(set), 'colour');
     let ink = 999; for (let y = 0; y < N.NH; y++) for (let x = 0; x < N.NW; x++) if (tc.d[(y * N.NW + x) * 4 + 3] > 20) ink = Math.min(ink, x);
     ok(Math.abs(ty.y - (t.y + (M.RP.y0 + 18 - 27) * t.w / Draw.IW)) <= 1 && ty.x + ink >= L.x + L.w + 10, 'ramp: the tyre widget level with the gear, right of the main list (' + JSON.stringify(ty) + ', ink from ' + (ty.x + ink) + ')');
-    ok(nv.y + 73 >= 374 && nv.y + 73 <= 376 && nv.y >= L.y + L.h, 'ramp: the directions\' bottom level with BMW\'s speed (y 375), under the main list (' + JSON.stringify(nv) + ')');
+    ok(nv.y + 73 >= 374 && nv.y + 73 <= 376 && nv.y >= L.y + L.h - M.RAMP_ROW, 'ramp: the directions\' bottom level with BMW\'s speed (y 375), under the main list\'s two rows (the TQ one beside the turn arrow) (' + JSON.stringify(nv) + ')');
     // the gear on whole pixels at the HUD's size (120 %): every pixel of P and the digits fully on or off; the 4 open,
     // its right stem the full height (2026-11-30)
     {

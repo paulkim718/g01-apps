@@ -461,6 +461,9 @@ function optsFrom(settings, drive) {
         // readouts, each on its own switch
         gear: on('hudShowGear'), rpm: on('hudShowRpm'), bar: on('hudShowBar'), boost: on('hudBoost'), limit: on('hudShowLimit'),
         // the boost bar over Ramp's lights, full at boostMax bar
+        // Ramp: the engine's torque with its sign as a row under the main list ("TQ", blue while the brake icon shows), to
+        // tune the engine-braking trigger (2026-12-08)
+        brakeTorque: settings.get('hudStyle') === 'ramp' && settings.get('hudBrakeTorque') !== false,
         boostBar: boostBarOn(settings), boostMax: boostBarMax(settings), boostMin: BOOST_BAR_MIN,
         oil: on('hudShowOil'), coolant: on('hudShowWater'), gearbox: on('hudShowGearbox'),
         // the extra readouts are off unless switched on
@@ -664,7 +667,9 @@ function readoutsFor(d, gb, boost, sp, o, x) {
         // only what is cold or hot: LIMIT (white) with its rpm (blue); a temperature by its name alone, blue while cold,
         // red when hot (2026-12-01)
         const coldOnly = cold.filter((it) => it.tone === 'cold' || it.tone === 'hot').map((it) => (it.label === 'LIMIT' ? it : Object.assign({}, it, { labelTone: true, value: '' })));
-        return trim(main, HudM.RAMP_MAIN_N).concat(trim(coldOnly));
+        const mainRows = trim(main, HudM.RAMP_MAIN_N);
+        if (o.brakeTorque) mainRows.push({ label: 'TQ', value: x && isNum(x.torqueSigned) ? String(Math.round(x.torqueSigned)) : '--', tone: x && x.engineBrake ? 'cold' : 'text', ramp: 'torque' });
+        return mainRows.concat(trim(coldOnly));
     }
     return trim(items);
 }
@@ -868,6 +873,7 @@ function start(ctx, src) {
     const settings = ctx.settings, log = ctx.log;
     let cr = null, layer = 0, shown = '', lastTarget = '', timer = null, blink = false;
     const brakeWatch = engineBrakeWatch();
+    let brakeLogged = false;
     let target = null;                                           // { state, holder, disabled } of 'hud'
     const cueState = {};
     let lastDemo = null;
@@ -1136,7 +1142,7 @@ function start(ctx, src) {
         // Ramp's readout lists: the main one under the gear, the cold-start one in the glass's upper left (samples)
         if (so.style === 'ramp') {
             const P = Draw.PALETTES[so.palette] || Draw.PALETTES.colour;
-            [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }], HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H],
+            [[rampListPlaceOf(r, src.maxRpm()), [{ label: 'BOOST', value: '16.0', tone: 'text' }, { label: 'RPM', value: '5900', tone: 'text' }, { label: 'TQ', value: '-35', tone: 'cold' }], HudM.RAMP_MAIN_W, HudM.RAMP_MAIN_H],
                 [coldListPlaceOf(), [{ label: 'LIMIT', value: '4500', tone: 'cold' }, { label: 'GEARBOX', value: '', tone: 'hot', labelTone: true }, { label: 'WATER', value: '', tone: 'cold', labelTone: true }, { label: 'OIL', value: '', tone: 'cold', labelTone: true }], HudM.RAMP_COLD_W, HudM.RAMP_LIST_H]].forEach((L) => {
                 const LW = L[2] + 2 * HudM.RAMP_LIST_PAD, LH = L[3], lc = hudCanvas(LW, LH); HudM.drawRampList(lc, L[1], P, so, L[2], 'same');
                 if (L[0].w === LW) cv.blit(lc, L[0].x, L[0].y); else cv.drawImage(lc.d, LW, LH, L[0].x, L[0].y, L[0].w, L[0].h);
@@ -1175,7 +1181,9 @@ function start(ctx, src) {
         blink = cue.shift || cue.limiter ? Math.floor(now / BLINK_MS) % 2 === 0 : true;
         const gb = src.gearbox ? src.gearbox.value() : null;
         const mode = src.mode ? src.mode() : null;
-        const engineBrake = brakeWatch.step(src.engineTorque ? src.engineTorque() : null, d, now);
+        const tqNow = src.engineTorque ? src.engineTorque() : null, engineBrake = brakeWatch.step(tqNow, d, now);
+        // each turn of the brake icon in the log, with what the engine and the revs were doing (to tune it)
+        if (engineBrake !== brakeLogged) { brakeLogged = engineBrake; log.info('hud: engine braking ' + (engineBrake ? 'on' : 'off') + ' at ' + (isNum(tqNow) ? Math.round(tqNow) + ' Nm' : 'no torque') + ', ' + (isNum(d.rpm) ? Math.round(d.rpm) : '-') + ' rpm, gear ' + d.gear); }
         return {
             d: isNum(show) && show !== d.rpm ? Object.assign({}, d, { rpm: show }) : d, shift: sp.rpm, cold: !!sp.cold, redline: redline, max: src.maxRpm(), blink: blink, cue: cue,
             down: src.downshift ? src.downshift() : 0,
@@ -1204,7 +1212,8 @@ function start(ctx, src) {
         const now = Date.now();
         const ok = JSON.stringify(o);
         if (ok !== ro.o || now - ro.t >= (o.readoutMs || READOUT_MS) || now < ro.t) {
-            ro.v = readoutsFor(d, gb, o.boost && src.boost ? src.boost() : null, sp, o, src.extras ? src.extras() : null);
+            const ex = src.extras ? src.extras() : null;
+            ro.v = readoutsFor(d, gb, o.boost && src.boost ? src.boost() : null, sp, o, ex ? Object.assign({}, ex, { engineBrake: brakeWatch.on() }) : null);
             ro.t = now; ro.o = ok;
         }
         return ro.v;

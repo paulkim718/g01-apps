@@ -115,7 +115,9 @@ const SKIP = ['hudHybridSeen', 'hudTyresSeen', 'hudTyreWidget', 'hudTyreCar', 'h
     // where the boost comes from (engine unit or sport display), not how it's drawn (test_redline_boost.js)
     'hudBoostSource',
     // Ramp's boost bar: its own layer over the tach picture, not in it (test_redline_hud.js)
-    'hudBoostBar', 'hudBoostBarMax'];
+    'hudBoostBar', 'hudBoostBarMax',
+    // Ramp's TQ row: on the main list's own layer (test_redline_hud.js)
+    'hudBrakeTorque'];
 const variants = [];
 spec.settings.filter((s) => s.key && (/^hud/.test(s.key) || s.key === 'lights') && SKIP.indexOf(s.key) < 0).forEach((s) => {
     if (s.type === 'bool') variants.push([s.key, !s.default]);

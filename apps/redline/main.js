@@ -907,7 +907,7 @@ async function runRedline(ctx) {
                     ['Fuel', o.fuel, () => P.set('hudShowFuel', !o.fuel)],
                 ].concat(tyres.seen() ? [['Tyres', o.tyres, () => P.set('hudShowTyres', !o.tyres)]] : [])
                     // Ramp: the boost bar over its shift lights
-                    .concat(o.style === 'ramp' ? [['Boost bar', o.boostBar, () => P.set('hudBoostBar', !o.boostBar)]] : []));
+                    .concat(o.style === 'ramp' ? [['Boost bar', o.boostBar, () => P.set('hudBoostBar', !o.boostBar)], ['Torque (TQ)', o.brakeTorque, () => P.set('hudBrakeTorque', !o.brakeTorque)]] : []));
                 switches(cv, t, R2, 'TEMPS', [
                     ['Oil', o.oil, () => P.set('hudShowOil', !o.oil)],
                     ['Water', o.coolant, () => P.set('hudShowWater', !o.coolant)],
@@ -1292,6 +1292,8 @@ async function runRedline(ctx) {
             // torque, pedal, g, outside for the extra readouts (none from the demo data)
             extras: () => (car.data().demo ? null : Object.assign(electrical.value(), { tyres: tyres.value() }, {
                 torque: Date.now() - torque.t < 2000 ? torque.v : null,
+                // with its sign, for Ramp's "TQ" row (tuning the engine-braking icon)
+                torqueSigned: Date.now() - torque.t < 500 ? torque.s : null,
                 gLat: fresh(extra.gLat, 2000), gLong: fresh(extra.gLong, 2000),
                 outside: fresh(extra.outside, 600000),
                 knock: knock.value().retard,

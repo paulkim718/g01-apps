@@ -681,7 +681,9 @@ const RAMP_MAIN_W = 118, RAMP_COLD_W = 96;
 const rampListH = (n) => RAMP_LIST_PAD + 16 + (n - 1) * RAMP_ROW + 6;
 const RAMP_LIST_H = rampListH(RAMP_LIST_N);
 // the main list (under the gear) holds two rows: more would run into the directions (2026-11-30)
-const RAMP_MAIN_N = 2, RAMP_MAIN_H = rampListH(RAMP_MAIN_N);
+const RAMP_MAIN_N = 2, RAMP_MAIN_H = rampListH(RAMP_MAIN_N + 1);
+// (the layer a row taller: the "TQ" row under the two, to tune the engine-braking icon, 2026-12-08; it clears the
+// turn arrow, which starts further right)
 function rampListRect(max) {
     const w = RAMP_LIST_W + 2 * RAMP_LIST_PAD, foot = RP.y0 + 18;
     return { x: rampMid(max) - w / 2, y: foot + 10 - RAMP_LIST_PAD, w: w, h: RAMP_LIST_H };

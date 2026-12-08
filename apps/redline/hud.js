@@ -96,7 +96,8 @@ const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
  * BRAKE_HOLD_MS in a gear above BRAKE_RPM; off once it has stayed over BRAKE_OFF_NM (or the revs under BRAKE_RPM_OFF,
  * or no gear, or no torque) as long, so it doesn't flicker. step(torque Nm or null, data { rpm, gear }, now) -> on.
  */
-const BRAKE_ON_NM = -10, BRAKE_OFF_NM = -5, BRAKE_RPM = 1200, BRAKE_RPM_OFF = 1100, BRAKE_HOLD_MS = 300;
+// (held 1 s either way, 2026-12-08: at 300 ms it went off before BMW's own indicator, which follows a slower signal)
+const BRAKE_ON_NM = -10, BRAKE_OFF_NM = -5, BRAKE_RPM = 1200, BRAKE_RPM_OFF = 1100, BRAKE_HOLD_MS = 1000;
 function engineBrakeWatch() {
     let on = false, since = null;
     return {

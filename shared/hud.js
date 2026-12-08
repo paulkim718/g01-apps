@@ -1117,10 +1117,11 @@ class HudApp {
                 const dp = tok === 'speed1' ? 1 : 0;
                 if (!isNum(v)) return fix(v, dp);
                 if (this.setting('speedBMW') !== false) {
-                    // BMW's speedometer, from the car (G01, 2026-12): it shows floor(1.0182 x true + 0.59 mph), ticking 6 to 7
-                    // at a true 6.3 mph and 34 to 35 at 33.8. Cut, not rounded, so the whole part is BMW's number and
-                    // the tenths how near it is to the next; 0 when stopped, as BMW shows.
-                    v = v < 0.5 ? 0 : 1.0182 * v + 0.95;   // km/h: 0.59 mph = 0.95 km/h
+                    // BMW's speedometer, from the car (G01, 2026-12): it ticks 6 to 7 at a true 6.3 mph, 34 to 35 at 33.8 and
+                    // 69 to 70 at 68.8; the best line through them, floor(1.0083 x true + 0.74 mph), is within 0.2 mph
+                    // of all three. Cut, not rounded, so the whole part is BMW's number and the tenths how near it is to
+                    // the next; 0 when stopped, as BMW shows.
+                    v = v < 0.5 ? 0 : 1.0083 * v + 1.19;   // km/h: 0.74 mph = 1.19 km/h
                     if (us) v *= 0.621371;
                     const k = Math.pow(10, dp);
                     return (Math.floor(v * k + 1e-6) / k).toFixed(dp);

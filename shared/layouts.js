@@ -42,7 +42,8 @@ const TYPES = {
     revarc: ['center', 'r', 'start', 'sweep'],
     mapmask: ['poly', 'mode'],   // g01-apps: a map window of any shape (shared/mapmask.js)
     nowplaying: [],              // g01-apps: the track playing (shared/nowplaying.js)
-    pad: ['poly'],               // g01-apps: a black shape with a glow, cut off by another widget's outline (mapmask.js pad)
+    pad: ['poly'],
+    slantbar: ['of', 'x0', 'bw', 'top', 'bottom'],   // g01-apps: a leaning bar filled to a % (hud.js)               // g01-apps: a black shape with a glow, cut off by another widget's outline (mapmask.js pad)
 };
 const CLASSES = ['ambient', 'content', 'overlay', 'alert'];
 

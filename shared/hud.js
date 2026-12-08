@@ -166,7 +166,7 @@
  *
  * Text tokens: {{speed}} {{speed1}} (tenths) {{u:speed}} {{oil}} {{coolant}} {{boost}} {{u:boost}} {{rpm}}
  * {{gear}} (P / R / N, D3 / S3 / M3 by the shifter programme, or just 3 when the selector position is unknown), {{gearnum}} (3, or P / R / N)
- * {{spd:<i>}} (speed scale label i of SPEED_SCALE: 0..200 mph, 0..320 km/h) {{range}} {{u:distLc}} (mi, km) {{u:dist}} (MI, KM) {{ambient}} (outside, signed: +75) {{u:speedLc}} (mph, km/h) {{ampmLc}} (am, pm) {{torque}} {{u:torque}} (lb-ft, Nm) {{torquePct}} {{powerPct}} (% of config.engine's peak) {{boostHi}} {{boostMid}}
+ * {{spd:<i>}} (speed scale label i of SPEED_SCALE: 0..200 mph, 0..320 km/h) {{range}} {{u:distLc}} (mi, km) {{u:dist}} (MI, KM) {{ambient}} (outside, signed: +75) {{u:speedLc}} (mph, km/h) {{ampmLc}} (am, pm) {{torque}} {{u:torque}} (lb-ft, Nm) {{u:torqueUc}} (LB-FT, NM) {{power}} {{u:powerUc}} (HP, KW) {{torquePct}} {{powerPct}} (% of config.engine's peak) {{boostHi}} {{boostMid}}
  * (gauge labels for 1.4 / 0.7 bar in the display unit) {{stage}} (P R N, D / S / M by the shifter programme) {{gearInD}} (gear number while in D) {{mode}} (COMFORT, SPORT, SPORT PLUS, SPORT INDIVIDUAL, ECO PRO, ...)
  * {{temp:<deg C>}} (that temperature in the display unit, °F rounded to 10, for gauge labels) {{setup:engine|chassis|steering|gearbox}} (what that part is set to in the drive mode now)
  * {{time}} {{ampm}} {{u:temp}} (°F / °C) {{gLat}} {{gLong}} (g, 2 decimals) {{signal:<car.data() key>}} (raw, 1 decimal).
@@ -213,7 +213,7 @@ const Runs = require('./runs');
 
 const BOOST_SCALE = { factor: 0.01, offset: 0, invalid: 255 }; // see header comment
 // the widget types drawn as pixels (image layers, packed into sheets unless "own": true); the rest are shaders
-const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nowplaying: true, pad: true };
+const IMAGE_TYPES = { text: true, scale: true, stripe: true, badge: true, gridlabels: true, icon: true, swatchimg: true, nowplaying: true, pad: true, slantbar: true };
 // g01-apps: loaded only by a layout that uses them (other apps share hud.js without these files)
 let npWidget = null, mapMask = null;
 const NP_MS = 500;               // the now-playing box: the track looked at twice a second, the bar repainted at most once
@@ -1144,6 +1144,8 @@ class HudApp {
                 return (n > 0 ? '+' : '') + n;
             }
             case 'u:torque': return us ? 'lb-ft' : 'Nm';
+            case 'u:torqueUc': return us ? 'LB-FT' : 'NM';   // g01-apps
+            case 'u:powerUc': return us ? 'HP' : 'KW';
             case 'power': {          // kW from the crank torque and rpm; hp in US units
                 const d = this.car.data(), rpm = this._raw('rpm');
                 if (!isNum(d.torque) || !isNum(rpm)) return '--';
@@ -1905,6 +1907,39 @@ class HudApp {
             if (!force && s === x.last) return;
             x.last = s; x.lastPaint = now;
             x.c.uniform(x.ref, 'u_text', this._atlasCodes(x, s), { type: 'vec4' });
+        } else if (w.type === 'slantbar') {
+            // g01-apps: a bar leaning "slope" px right per px down, level ends at screen y "top" and "bottom", its
+            // top-left corner at screen x "x0", "bw" wide; filled from the bottom to "of" (a raw value in %, 0..100),
+            // "color" (red, the theme's hot, over "redAbove"), on a dark track, with a glow to black round it
+            if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
+            const v = this._raw(w.of), pct = isNum(v) ? Math.max(0, Math.min(100, v)) : 0;
+            const red = pct > (isNum(w.redAbove) ? w.redAbove : 90);
+            const fillY = Math.round((w.bottom - (w.bottom - w.top) * pct / 100) * 2) / 2;
+            const key = fillY + '|' + red;
+            if (!force && key === x.last) return;
+            x.last = key; x.lastPaint = now;
+            if (!mapMask) mapMask = require('./mapmask');
+            const g = isNum(w.glowPx) ? w.glowPx : 14;
+            if (!x.sd) {
+                const k = w.slope || 0, p = [[w.x0, w.top], [w.x0 + w.bw, w.top], [w.x0 + w.bw + k * (w.bottom - w.top), w.bottom], [w.x0 + k * (w.bottom - w.top), w.bottom]];
+                x.sd = mapMask.signed(p, { x: w.x, y: w.y, w: w.w, h: w.h }, 1, g + 2);
+            }
+            const fc = red ? color(this.theme, 'hot') : color(this.theme, w.color || 'fg'), tc = color(this.theme, w.track || [60, 64, 72]);
+            const buf = Buffer.alloc(w.w * w.h * 4);
+            for (let py = 0; py < w.h; py++) {
+                const sy = w.y + py + 0.5, col = sy >= fillY ? fc : tc;
+                for (let px = 0; px < w.w; px++) {
+                    const p = py * w.w + px, d = x.sd.d[p], q = p * 4;
+                    const a = Math.max(0, Math.min(1, 0.5 - d));
+                    let gl = 0;
+                    if (d > 0) { const f = Math.max(0, 1 - d / g); gl = f * f * (3 - 2 * f) * 0.95; }
+                    const A = a + gl * (1 - a);
+                    if (A <= 0) continue;
+                    buf[q] = Math.round(col[0] * a / A); buf[q + 1] = Math.round(col[1] * a / A); buf[q + 2] = Math.round(col[2] * a / A);
+                    buf[q + 3] = Math.round(A * 255);
+                }
+            }
+            this._blitDiff(x, buf);
         } else if (w.type === 'text') {
             if (!force && now - x.lastPaint < (w.rate || TEXT_MS)) return;
             const s = this._resolve(w.text);
@@ -1921,6 +1956,8 @@ class HudApp {
             // over its warning limit: the value flashes in the shift red
             // ("warnFlash": false: not on a tile that turns red itself, the Dyno theme's)
             if (w.warnFlash !== false && this._warning(w) && Math.floor(now / WARN_FLASH_MS) % 2 === 0) role = 'hot';
+            // g01-apps: red over "redAbove" (% of "redOf", a raw value: powerPct, torquePct)
+            if (w.redOf) { const v = this._raw(w.redOf); if (isNum(v) && v > (isNum(w.redAbove) ? w.redAbove : 90)) role = 'hot'; }
             const key = s + '|' + role;
             if (!force && key === x.last) return;
             x.last = key; x.lastPaint = now;
@@ -1939,7 +1976,10 @@ class HudApp {
                 const hb = Buffer.alloc(w.w * w.h * 4), L = npWidget.lineInk(s, font);
                 if (L) {
                     const g = isNum(w.glowPx) ? w.glowPx : npWidget.GLOW;
-                    npWidget.drawLine(hb, w.w, w.h, L, Math.round(w.w / 2 - L.w / 2), Math.round(w.h / 2 - (L.top + L.bottom) / 2), color(this.theme, role), g);
+                    // "align": left / right (inside the glow's room, g), else centred; "valign": "top" puts the ink's top g down
+                    const lx = w.align === 'left' ? g : w.align === 'right' ? w.w - g - L.w : w.w / 2 - L.w / 2;
+                    const ly = w.valign === 'top' ? g - L.top : w.h / 2 - (L.top + L.bottom) / 2;
+                    npWidget.drawLine(hb, w.w, w.h, L, Math.round(lx), Math.round(ly), color(this.theme, role), g);
                 }
                 this._blitDiff(x, hb);
                 return;

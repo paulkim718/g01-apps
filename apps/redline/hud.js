@@ -96,10 +96,10 @@ const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
  * gear (1 and up); off once that has stopped being so for as long (torque at or over BRAKE_NM, or out of gear; the
  * icon keeps its state through anything shorter); off at once, and never on, without a torque value.
  * step(torque Nm or null, data { gear }, now) -> on.
- * (2026-12-09: -40 Nm, from tuning on the car against BMW's own indicator; was under -10 on, over -5 off; no rpm
+ * (2026-12-09: -30 Nm, from tuning on the car against BMW's own indicator; was under -10 on, over -5 off; no rpm
  * check any more)
  */
-const BRAKE_NM = -40, BRAKE_HOLD_MS = 1000;
+const BRAKE_NM = -30, BRAKE_HOLD_MS = 1000;
 function engineBrakeWatch() {
     let on = false, since = null;
     return {

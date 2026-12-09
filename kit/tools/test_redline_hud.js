@@ -428,15 +428,15 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
         ok(lw('40°') === lw('212°') && lw('40°') === lw('-40°'), 'the cold-start list: GEARBOX at its size whatever the value (' + [lw('40°'), lw('212°'), lw('-40°')] + ')');
         ok(ink('1.5') === ink('16.0') && ink('16.0') === ink('-14.7'), 'the main list: BOOST the same size whatever its value (' + [ink('1.5'), ink('16.0'), ink('-14.7')] + ')');
     }
-    // engine braking: the watcher (on after 1 s under -40 Nm in gear, whatever the revs, off after 1 s at or over it or
+    // engine braking: the watcher (on after 1 s under -30 Nm in gear, whatever the revs, off after 1 s at or over it or
     // out of gear, held through anything shorter, off at once and never on without torque) and Ramp's
     // brake icon right of the gear (2026-12-09)
     {
         const w = Hud.engineBrakeWatch(), d = { rpm: 3400, gear: 4 };
-        const seq = [[-50, 0], [-50, 900], [-50, 1010], [-30, 1500], [-50, 2000], [-30, 2100], [-30, 3000], [-30, 3110], [-50, 3200], [-20, 4000], [-60, 4100], [null, 4500]].map((p) => (w.step(p[0], d, p[1]) ? 1 : 0)).join('');
-        ok(seq === '001111100000', 'engine braking: on after 1 s under -40 Nm, held through a short rise, off after 1 s at or over it, at once without torque (' + seq + ')');
-        const w2 = Hud.engineBrakeWatch(), mid = [0, 1100, 2200].map((t) => (w2.step(-35, d, t) ? 1 : 0)).join('');
-        ok(mid === '000', 'engine braking: -35 Nm is not enough (' + mid + ')');
+        const seq = [[-50, 0], [-50, 900], [-50, 1010], [-25, 1500], [-50, 2000], [-25, 2100], [-25, 3000], [-25, 3110], [-50, 3200], [-20, 4000], [-60, 4100], [null, 4500]].map((p) => (w.step(p[0], d, p[1]) ? 1 : 0)).join('');
+        ok(seq === '001111100000', 'engine braking: on after 1 s under -30 Nm, held through a short rise, off after 1 s at or over it, at once without torque (' + seq + ')');
+        const w2 = Hud.engineBrakeWatch(), mid = [0, 1100, 2200].map((t) => (w2.step(-28, d, t) ? 1 : 0)).join('');
+        ok(mid === '000', 'engine braking: -28 Nm is not enough (' + mid + ')');
         const w3 = Hud.engineBrakeWatch();
         const low = [2000, 3100].map((t) => (w3.step(-60, { rpm: 3000, gear: 0 }, t) ? 1 : 0)).join('') + [4000, 5100].map((t) => (w3.step(null, d, t) ? 1 : 0)).join('');
         ok(low === '0000', 'engine braking: never out of gear or without a torque value (' + low + ')');

@@ -1261,9 +1261,16 @@ class HudApp {
             return;
         }
         this.problem = null;
-        this.mapLayout = layout.widgets.some((w) => w.holeWhen === 'mapUp');
+        this.mapLayout = layout.widgets.some((w) => w.holeWhen === 'mapUp') || layout.onlyWhen === 'mapUp';
         this.layoutWidgets = layout.widgets;   // g01-apps: a pad's "clipTo"
         this._wazeWant();
+        // g01-apps: "onlyWhen": "mapUp" draws nothing (BMW's own cluster whole) until the map shows inside the theme;
+        // rebuilt when it comes or goes (mapLayout). With "Show map inside the theme" off it always draws.
+        if (layout.onlyWhen === 'mapUp' && this.setting('mapInTheme') === true && !this.mapShown) {
+            this.layoutTheme = null; this.needsBoost = false; this.needsIntake = false;
+            this.log.info('layout "' + name + '": no map showing, nothing drawn until it does');
+            return;
+        }
         this.layoutSlots = layout.slots || [];
         this.layoutTheme = layout.theme && THEMES[layout.theme] ? layout.theme : null;
         this.themeName = this._themeName();

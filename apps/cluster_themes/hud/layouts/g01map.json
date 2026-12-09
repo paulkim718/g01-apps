@@ -3,6 +3,7 @@
   "name": "G01 map",
   "theme": "gt3",
   "_about": "g01-apps: BMW's own gauges stay; the CarPlay map fills a window shaped to them (the inner edges of BMW's speedometer and its mirror, a column to the top, the bottom over the ends of BMW's white bottom lines; mockup g01_map_nowplaying_6), fading to black inside its edges, see-through outside; the track playing in the right gauge. The map is CarPlay's whole 1152x608 picture at 384,32, ending at y 640 so no layer covers BMW's gear letter (D at y 660-702; covered, the cluster blanks a box in the tach), black above it (waze-on-cluster.conf map_rect), so turn \"Show map inside the theme\" on. Symmetric about x 960: the sides follow the edge of the speedometer's black middle (found on IMG_4461), mirrored for the tach; refine with the Ruler layout.",
+  "onlyWhen": "mapUp",
   "widgets": [
     {
       "id": "mapfade",

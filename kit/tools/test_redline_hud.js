@@ -428,8 +428,8 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
         ok(lw('40°') === lw('212°') && lw('40°') === lw('-40°'), 'the cold-start list: GEARBOX at its size whatever the value (' + [lw('40°'), lw('212°'), lw('-40°')] + ')');
         ok(ink('1.5') === ink('16.0') && ink('16.0') === ink('-14.7'), 'the main list: BOOST the same size whatever its value (' + [ink('1.5'), ink('16.0'), ink('-14.7')] + ')');
     }
-    // engine braking: the watcher (on after 1 s under -40 Nm in gear above 1200 rpm, off after 1 s at or over it, out
-    // of gear or under 1100 rpm, held through anything shorter, off at once and never on without torque) and Ramp's
+    // engine braking: the watcher (on after 1 s under -40 Nm in gear, whatever the revs, off after 1 s at or over it or
+    // out of gear, held through anything shorter, off at once and never on without torque) and Ramp's
     // brake icon right of the gear (2026-12-09)
     {
         const w = Hud.engineBrakeWatch(), d = { rpm: 3400, gear: 4 };
@@ -438,10 +438,10 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
         const w2 = Hud.engineBrakeWatch(), mid = [0, 1100, 2200].map((t) => (w2.step(-35, d, t) ? 1 : 0)).join('');
         ok(mid === '000', 'engine braking: -35 Nm is not enough (' + mid + ')');
         const w3 = Hud.engineBrakeWatch();
-        const low = [0, 1100].map((t) => (w3.step(-60, { rpm: 1000, gear: 3 }, t) ? 1 : 0)).join('') + [2000, 3100].map((t) => (w3.step(-60, { rpm: 3000, gear: 0 }, t) ? 1 : 0)).join('') + [4000, 5100].map((t) => (w3.step(null, d, t) ? 1 : 0)).join('');
-        ok(low === '000000', 'engine braking: never at idle revs, out of gear or without a torque value (' + low + ')');
+        const low = [2000, 3100].map((t) => (w3.step(-60, { rpm: 3000, gear: 0 }, t) ? 1 : 0)).join('') + [4000, 5100].map((t) => (w3.step(null, d, t) ? 1 : 0)).join('');
+        ok(low === '0000', 'engine braking: never out of gear or without a torque value (' + low + ')');
         const w4 = Hud.engineBrakeWatch(), drop = [[0, 3000, 4], [1100, 3000, 4], [1500, 1150, 4], [2200, 1050, 4], [3300, 1050, 4]].map((p) => (w4.step(-60, { rpm: p[1], gear: p[2] }, p[0]) ? 1 : 0)).join('');
-        ok(drop === '01110', 'engine braking: on until 1 s under 1100 rpm (' + drop + ')');
+        ok(drop === '01111', 'engine braking: the revs don\'t matter (low revs keep it on) (' + drop + ')');
         const ic = new Canvas(60, 40); M.brakeIcon(Draw.scaled(ic, 1.2, 0, 0), 25, 16.7, M.BRAKE_SIZE, '#3d8bff');
         let l = 99, r = -1, t = 99, b = -1, blue = 0;
         for (let y = 0; y < 40; y++) for (let x = 0; x < 60; x++) { const i = (y * 60 + x) * 4; if (ic.d[i + 3] > 128) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); if (ic.d[i + 2] > ic.d[i]) blue++; } }

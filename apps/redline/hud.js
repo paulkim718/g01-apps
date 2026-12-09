@@ -92,18 +92,18 @@ const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
  * the count, the flash and the limiter go by it, the climb rate only by the real samples (rpm).
  */
 /**
- * Engine braking, for Ramp's brake icon (2026-12-08): on once the engine's torque has stayed under BRAKE_ON_NM for
- * BRAKE_HOLD_MS in a gear above BRAKE_RPM; off once it has stayed over BRAKE_OFF_NM (or the revs under BRAKE_RPM_OFF,
- * or no gear, or no torque) as long, so it doesn't flicker. step(torque Nm or null, data { rpm, gear }, now) -> on.
+ * Engine braking, for Ramp's brake icon: on once the engine's torque has stayed under BRAKE_NM for BRAKE_HOLD_MS, off
+ * once it has stayed at or over it as long (the icon keeps its state through anything shorter); off at once when the
+ * torque stops coming. step(torque Nm or null, data, now) -> on.
+ * (2026-12-09: the torque alone at -40 Nm, from tuning on the car against BMW's own indicator; was under -10 on, over
+ * -5 off, in gear above 1200 rpm)
  */
-// (held 1 s either way, 2026-12-08: at 300 ms it went off before BMW's own indicator, which follows a slower signal)
-const BRAKE_ON_NM = -10, BRAKE_OFF_NM = -5, BRAKE_RPM = 1200, BRAKE_RPM_OFF = 1100, BRAKE_HOLD_MS = 1000;
+const BRAKE_NM = -40, BRAKE_HOLD_MS = 1000;
 function engineBrakeWatch() {
     let on = false, since = null;
     return {
         step(tq, d, now) {
-            const gear = d && isNum(d.gear) && d.gear >= 1, rpm = d && isNum(d.rpm) ? d.rpm : 0;
-            const want = on ? !(!isNum(tq) || !gear || tq > BRAKE_OFF_NM || rpm < BRAKE_RPM_OFF) : isNum(tq) && gear && tq < BRAKE_ON_NM && rpm > BRAKE_RPM;
+            const want = isNum(tq) && tq < BRAKE_NM;
             if (want === on) { since = null; return on; }
             if (since === null) since = now;
             // gone at once when the torque stops coming (no stale icon)

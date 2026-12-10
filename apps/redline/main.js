@@ -952,9 +952,12 @@ async function runRedline(ctx) {
                 G.button(cv, t, 1200, R2, 160, 40, 'Reset', () => { P.set('hudSize', 100); P.set('hudX', 0); P.set('hudY', 0); return render(); }, { key: 'studio_place_reset' });
             }
         }
-        /** READOUTS has two sets of switches: engine and temperatures, or electrical (12 V, hybrid battery). */
+        /**
+         * READOUTS has two sets of switches: engine and temperatures, or electrical (12 V, hybrid battery). The pick sits
+         * on the second row (2026-12-09: Ramp's Boost bar and Torque (TQ) switches ran the first row into it).
+         */
         function readoutsPick(cv, t) {
-            segmented(cv, t, 1390, 416, [['engine', 'Engine'], ['electric', 'Electric']], studio.readouts === 'electric' ? 'electric' : 'engine',
+            segmented(cv, t, 1390, 464, [['engine', 'Engine'], ['electric', 'Electric']], studio.readouts === 'electric' ? 'electric' : 'engine',
                 (v) => { studio.readouts = v; }, 'studio_ro_');
         }
         const STUDIO_HINT = {

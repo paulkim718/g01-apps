@@ -429,17 +429,20 @@ for (let t = 0; t < Hud.DEMO_MS * 3; t += 37) {
         ok(ink('1.5') === ink('16.0') && ink('16.0') === ink('-14.7'), 'the main list: BOOST the same size whatever its value (' + [ink('1.5'), ink('16.0'), ink('-14.7')] + ')');
     }
     // engine braking: the watcher (on after 1 s under -30 Nm in gear, whatever the revs, off after 1 s at or over it or
-    // out of gear, held through anything shorter, off at once and never on without torque) and Ramp's
+    // out of gear, held through anything shorter; no torque value changes nothing) and Ramp's
     // brake icon right of the gear (2026-12-09)
     {
         const w = Hud.engineBrakeWatch(), d = { rpm: 3400, gear: 4 };
         const seq = [[-50, 0], [-50, 900], [-50, 1010], [-25, 1500], [-50, 2000], [-25, 2100], [-25, 3000], [-25, 3110], [-50, 3200], [-20, 4000], [-60, 4100], [null, 4500]].map((p) => (w.step(p[0], d, p[1]) ? 1 : 0)).join('');
-        ok(seq === '001111100000', 'engine braking: on after 1 s under -30 Nm, held through a short rise, off after 1 s at or over it, at once without torque (' + seq + ')');
+        ok(seq === '001111100000', 'engine braking: on after 1 s under -30 Nm, held through a short rise, off after 1 s at or over it; a missing value keeps it (' + seq + ')');
         const w2 = Hud.engineBrakeWatch(), mid = [0, 1100, 2200].map((t) => (w2.step(-28, d, t) ? 1 : 0)).join('');
         ok(mid === '000', 'engine braking: -28 Nm is not enough (' + mid + ')');
         const w3 = Hud.engineBrakeWatch();
         const low = [2000, 3100].map((t) => (w3.step(-60, { rpm: 3000, gear: 0 }, t) ? 1 : 0)).join('') + [4000, 5100].map((t) => (w3.step(null, d, t) ? 1 : 0)).join('');
-        ok(low === '0000', 'engine braking: never out of gear or without a torque value (' + low + ')');
+        ok(low === '0000', 'engine braking: never out of gear, and no torque value doesn\'t turn it on (' + low + ')');
+        // no torque value: the icon kept as it is, the second being counted paused (neither restarted nor run on)
+        const w5 = Hud.engineBrakeWatch(), gap = [[-50, 0], [null, 500], [null, 5000], [-50, 5100], [-50, 5600], [-50, 6200], [null, 9000], [-10, 9100], [null, 20000], [-10, 20050], [-10, 21100]].map((p) => (w5.step(p[0], d, p[1]) ? 1 : 0)).join('');
+        ok(gap === '00000111110', 'engine braking: a missing torque value changes nothing (' + gap + ')');
         const w4 = Hud.engineBrakeWatch(), drop = [[0, 3000, 4], [1100, 3000, 4], [1500, 1150, 4], [2200, 1050, 4], [3300, 1050, 4]].map((p) => (w4.step(-60, { rpm: p[1], gear: p[2] }, p[0]) ? 1 : 0)).join('');
         ok(drop === '01111', 'engine braking: the revs don\'t matter (low revs keep it on) (' + drop + ')');
         const ic = new Canvas(60, 40); M.brakeIcon(Draw.scaled(ic, 1.2, 0, 0), 25, 16.7, M.BRAKE_SIZE, '#3d8bff');

@@ -94,22 +94,26 @@ const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
 /**
  * Engine braking, for Ramp's brake icon: on once the engine's torque has stayed under BRAKE_NM for BRAKE_HOLD_MS in a
  * gear (1 and up); off once that has stopped being so for as long (torque at or over BRAKE_NM, or out of gear; the
- * icon keeps its state through anything shorter); off at once, and never on, without a torque value.
- * step(torque Nm or null, data { gear }, now) -> on.
+ * icon keeps its state through anything shorter). Without a torque value nothing changes: the icon stays as it is and
+ * the second being counted neither restarts nor runs on. step(torque Nm or null, data { gear }, now) -> on.
  * (2026-12-09: -30 Nm, from tuning on the car against BMW's own indicator; was under -10 on, over -5 off; no rpm
  * check any more)
  */
 const BRAKE_NM = -30, BRAKE_HOLD_MS = 1000;
 function engineBrakeWatch() {
-    let on = false, since = null;
+    // pending: the trigger disagrees with the icon; held: for how long, counting only time between torque values (a
+    // stretch without one adds nothing); lastT: the previous torque value's time, none after a missing one
+    let on = false, pending = false, held = 0, lastT = null;
     return {
         step(tq, d, now) {
+            // (no torque value: nothing changes, 2026-12-09)
+            if (!isNum(tq)) { lastT = null; return on; }
             const gear = d && isNum(d.gear) && d.gear >= 1;
-            const want = isNum(tq) && tq < BRAKE_NM && gear;
-            if (want === on) { since = null; return on; }
-            if (since === null) since = now;
-            // gone at once when the torque stops coming (no stale icon)
-            if (now - since >= BRAKE_HOLD_MS || (on && !isNum(tq))) { on = want; since = null; }
+            const want = tq < BRAKE_NM && gear;
+            if (want === on) { pending = false; lastT = now; return on; }
+            if (!pending) { pending = true; held = 0; } else if (lastT !== null) held += Math.max(0, now - lastT);
+            lastT = now;
+            if (held >= BRAKE_HOLD_MS) { on = want; pending = false; }
             return on;
         },
         on: () => on,

@@ -41,16 +41,27 @@ function dictionary() {
 }
 const MAX_PAGES = 8, LINE_MAX = 300, SDK_MAX = 160, TAIL_BYTES = 128 * 1024;
 
-/** The log made short for the codes: the last TAIL_BYTES, times as hh:mm:ss, stack and noise lines left out. */
-function logText(file) {
-    let raw = '';
+/** The last `max` bytes of a file, from a whole line; '' when it can't be read. */
+function tailOf(file, max) {
     try {
-        const fd = fs.openSync(file, 'r'), st = fs.fstatSync(fd), n = Math.min(st.size, TAIL_BYTES), buf = Buffer.alloc(n);
+        const fd = fs.openSync(file, 'r'), st = fs.fstatSync(fd), n = Math.min(st.size, max), buf = Buffer.alloc(n);
         fs.readSync(fd, buf, 0, n, st.size - n);
         fs.closeSync(fd);
-        raw = buf.toString('utf8');
-        if (n < st.size) raw = raw.slice(raw.indexOf('\n') + 1);          // a whole first line
+        const raw = buf.toString('utf8');
+        return n < st.size ? raw.slice(raw.indexOf('\n') + 1) : raw;
     } catch (e) { return ''; }
+}
+
+/**
+ * The log made short for the codes: the last TAIL_BYTES, times as hh:mm:ss, stack and noise lines left out. A log
+ * shorter than that is joined to the end of the one before it (<file>.1, the log is set aside at 256 KB): set aside
+ * just before a crash, the lines saying why were left out (g01-apps, 2026-12).
+ */
+function logText(file) {
+    let raw = tailOf(file, TAIL_BYTES);
+    if (!raw && !fs.existsSync(file)) return '';
+    const room = TAIL_BYTES - Buffer.byteLength(raw);
+    if (room > 4096) raw = tailOf(file + '.1', room) + raw;
     let day = '', last = null;
     const out = [];
     raw.split('\n').forEach((l) => {
